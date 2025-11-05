@@ -1,5 +1,5 @@
 @echo off
-REM Firebase Disaster Recovery - Electron Run Script (Windows)
+REM Fire Clone - Electron Run Script (Windows)
 REM This script runs the Electron app locally on Windows
 
 setlocal enabledelayedexpansion
@@ -7,7 +7,7 @@ setlocal enabledelayedexpansion
 REM Get the directory where the script is located
 cd /d "%~dp0"
 
-echo 🔥 Firebase Disaster Recovery - Electron App
+echo 🔥 Fire Clone - Electron App
 echo.
 
 REM Check if Node.js is installed

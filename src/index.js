@@ -145,7 +145,7 @@ This package contains everything needed to completely rebuild your Firebase proj
 - **Package Version**: 1.0.0
 
 ---
-*This rebuild package was created by Firebase Disaster Recovery Tool*
+*This rebuild package was created by Fire Clone*
 `;
 
   await fs.writeFile(path.join(docsPath, 'COMPLETE_REBUILD_GUIDE.md'), comprehensiveGuide);
@@ -351,8 +351,8 @@ setupProject();
 const program = new Command();
 
 program
-  .name('firebase-disaster-recovery')
-  .description('Firebase disaster recovery backup and restore tool')
+  .name('fire-clone')
+  .description('Fire Clone - Firebase disaster recovery backup and restore tool')
   .version('1.0.0');
 
 program
@@ -366,7 +366,7 @@ program
   .option('--metadata-only', 'Create configuration documentation only (no data download)', false)
   .action(async (options) => {
     try {
-      console.log(chalk.blue.bold('🔥 Firebase Disaster Recovery - Backup'));
+      console.log(chalk.blue.bold('🔥 Fire Clone - Backup'));
       console.log(chalk.gray('=====================================\n'));
 
       const backupManager = new BackupManager(options.directory);
@@ -465,7 +465,7 @@ program
   .option('--dry-run', 'Preview restore without executing', false)
   .action(async (options) => {
     try {
-      console.log(chalk.blue.bold('🔥 Firebase Disaster Recovery - Restore'));
+      console.log(chalk.blue.bold('🔥 Fire Clone - Restore'));
       console.log(chalk.gray('======================================\n'));
 
       if (!options.file) {
@@ -572,7 +572,7 @@ program
   .option('--metadata-only', 'Create configuration documentation only (no data download)', false)
   .action(async (options) => {
     try {
-      console.log(chalk.blue.bold('🔥 Firebase Disaster Recovery - Rebuild Package'));
+      console.log(chalk.blue.bold('🔥 Fire Clone - Rebuild Package'));
       console.log(chalk.gray('===============================================\n'));
 
       const backupManager = new BackupManager(options.directory);
@@ -661,7 +661,7 @@ program
   .option('-d, --directory <path>', 'Backup directory', process.env.BACKUP_DIRECTORY || './backups')
   .action(async (options) => {
     try {
-      console.log(chalk.blue.bold('🔥 Firebase Disaster Recovery - List Backups'));
+      console.log(chalk.blue.bold('🔥 Fire Clone - List Backups'));
       console.log(chalk.gray('==========================================\n'));
 
       const backupManager = new BackupManager(options.directory);

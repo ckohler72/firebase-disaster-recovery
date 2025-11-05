@@ -1,4 +1,4 @@
-# Firebase Disaster Recovery Tool
+# Fire Clone
 
 A comprehensive Electron desktop application for backing up Firebase projects and Google Cloud infrastructure for disaster recovery purposes. Features both a modern GUI interface and CLI support.
 
@@ -266,7 +266,7 @@ BACKUP_DIRECTORY=./backups
 ### Desktop Application Configuration
 
 The desktop application stores configuration in:
-- **Database files**: `~/Library/Application Support/Firebase Disaster Recovery/databases/` (macOS)
+- **Database files**: `~/Library/Application Support/Fire Clone/databases/` (macOS)
 - **Settings**: Electron store configuration
 - **Projects**: Managed through the GUI
 

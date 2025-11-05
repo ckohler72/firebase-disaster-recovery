@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Firebase Disaster Recovery - Authentication Script
+# Fire Clone - Authentication Script
 # This script helps you authenticate and select a Firebase project
 
 set -e
@@ -18,7 +18,7 @@ if [ ! -t 0 ] || [ ! -t 1 ]; then
     exit 1
 fi
 
-echo "🔥 Firebase Disaster Recovery - Authentication Setup"
+echo "🔥 Fire Clone - Authentication Setup"
 echo "=================================================="
 echo ""
 
@@ -399,4 +399,4 @@ else
 fi
 
 echo ""
-echo "🚀 Ready to use the Firebase Disaster Recovery Tool!"
+echo "🚀 Ready to use Fire Clone!"

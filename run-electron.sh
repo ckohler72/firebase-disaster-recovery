@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Firebase Disaster Recovery - Electron Run Script
+# Fire Clone - Electron Run Script
 # This script runs the Electron app locally
 
 set -e  # Exit on error
@@ -16,7 +16,7 @@ NC='\033[0m' # No Color
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 cd "$SCRIPT_DIR"
 
-echo -e "${BLUE}🔥 Firebase Disaster Recovery - Electron App${NC}"
+echo -e "${BLUE}🔥 Fire Clone - Electron App${NC}"
 echo ""
 
 # Check if Node.js is installed
