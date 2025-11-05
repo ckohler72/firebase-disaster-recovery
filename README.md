@@ -1,9 +1,19 @@
 # Firebase Disaster Recovery Tool
 
-A comprehensive Node.js application for backing up Firebase projects including Firestore data, Storage files, and Authentication users for disaster recovery purposes.
+A comprehensive Electron desktop application for backing up Firebase projects and Google Cloud infrastructure for disaster recovery purposes. Features both a modern GUI interface and CLI support.
 
 ## Features
 
+### Desktop Application (Electron)
+- **Modern GUI Interface**: Beautiful dark-themed desktop application with intuitive navigation
+- **Authentication Setup Wizard**: Guided setup process with automatic tool detection and installation instructions
+- **Project Management**: Create, edit, and manage multiple Firebase projects
+- **Visual Backup Progress**: Real-time progress tracking with step-by-step status updates
+- **Backup History**: View and manage all your backups with easy restore options
+- **Scheduled Backups**: Configure automated backups with cron expressions
+- **Authentication Management**: Monitor and refresh Google Cloud and Firebase authentication status
+
+### Backup & Recovery
 - **Complete Firebase Backup**: Firestore data, Storage files, and Authentication users
 - **Real Infrastructure Data Collection**: Live CDN, load balancers, DNS, SSL certificates, secrets from Google Cloud
 - **Comprehensive Secrets Management**: Collects actual Secret Manager secrets (names, metadata, IAM policies)
@@ -14,161 +24,202 @@ A comprehensive Node.js application for backing up Firebase projects including F
 - **Disaster Recovery Package**: Everything needed to rebuild your entire stack remotely
 - **Automated Restoration**: Scripts for automated project restoration
 - **Compressed Archives**: Create compressed backup files for easy storage
-- **CLI Interface**: Easy-to-use command-line interface
 - **Metadata-Only Mode**: Collect configuration without downloading data
+
+### CLI Support
+- **Command-Line Interface**: Full CLI support for automation and scripting
+- **Batch Operations**: Run backups and restores from command line
+- **Integration Ready**: Easy to integrate into CI/CD pipelines
 
 ## Prerequisites
 
-- Node.js 16.0.0 or higher
+### Required Tools
+- **Node.js**: 16.0.0 or higher
+- **Google Cloud SDK (gcloud)**: Required for Google Cloud authentication
+  - Installation: See [Installation Instructions](#installation-instructions) below
+- **Firebase CLI**: Required for Firebase authentication
+  - Installation: `npm install -g firebase-tools`
+  - Or: `brew install firebase-cli` (macOS)
+
+### Firebase Project Setup
 - Firebase project with Admin SDK enabled
 - Authentication method (choose one):
-  - `auth.sh` script for Google Cloud authentication (recommended)
+  - Google Cloud CLI authentication (recommended)
+  - Firebase CLI authentication
   - Service account key file (`serviceAccountKey.json`)
 
 ## Installation
 
-1. Clone or download this project
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-
-3. Set up authentication (choose one method):
-   
-   **Option A: Using auth.sh (Recommended)**
-   - The `auth.sh` script is already included and handles everything automatically
-   - Run: `./auth.sh` to authenticate and select your Firebase project
-   - The script will:
-     - Authenticate with Google Cloud
-     - Show you a list of available Firebase projects
-     - Let you select the project you want to work with
-     - Test the connection to all Firebase services
-     - Set up environment variables automatically
-   
-   **Option B: Using service account key**
-   - Go to Firebase Console → Project Settings → Service Accounts
-   - Generate a new private key
-   - Save the JSON file as `serviceAccountKey.json` in the project root
-
-## Authentication Setup
-
-### Using auth.sh (Recommended)
-
-The included `auth.sh` script provides an interactive setup process:
-
+### 1. Clone or Download
 ```bash
-# Run the authentication script
-./auth.sh
-
-# Or use the npm script
-npm run auth
+git clone <repository-url>
+cd Firebase-DR
 ```
 
-**What the script does:**
-1. **Checks Prerequisites**: Verifies Google Cloud CLI and Firebase CLI are installed
-2. **Authenticates**: Logs you into Google Cloud and sets up application default credentials
-3. **Lists Projects**: Shows all Firebase projects you have access to
-4. **Interactive Selection**: Lets you choose which project to work with
-5. **Tests Connections**: Verifies access to Firestore, Storage, Auth, and Functions
-6. **Sets Environment**: Automatically configures project settings
-7. **Validates Setup**: Tests the disaster recovery tool connection
-
-**Example output:**
-```
-🔥 Firebase Disaster Recovery - Authentication Setup
-==================================================
-
-✅ Google Cloud CLI and Firebase CLI are installed
-
-🔐 Authenticating with Google Cloud...
-🔑 Setting up application default credentials...
-
-📋 Fetching your Firebase projects...
-
-Available Firebase projects:
-
-1) My Production App (my-prod-app)
-2) My Staging App (my-staging-app)
-3) My Test Project (my-test-project)
-
-Select a project (1-3): 1
-
-✅ Selected project: My Production App (my-prod-app)
-
-🔧 Setting project context...
-🧪 Testing Firebase connection...
-   ✅ Firestore: Accessible
-   ✅ Storage: Accessible
-   ✅ Authentication: Accessible
-   ✅ Functions: Accessible
-
-🎉 Authentication setup complete!
-
-📋 Project Information:
-   Project ID: my-prod-app
-   Project Name: My Production App
-   Storage Bucket: my-prod-app.appspot.com
-
-💡 Next steps:
-   1. Update your .env file with:
-      FIREBASE_PROJECT_ID=my-prod-app
-      FIREBASE_STORAGE_BUCKET=my-prod-app.appspot.com
-   2. Run the disaster recovery tool:
-      npm run backup -- --metadata-only
-
-✅ Disaster recovery tool connection successful!
-🚀 Ready to use the Firebase Disaster Recovery Tool!
-```
-
-## Configuration
-
-Create a `.env` file in the project root:
-
-```env
-FIREBASE_PROJECT_ID=your-project-id
-FIREBASE_STORAGE_BUCKET=your-project-id.appspot.com
-BACKUP_DIRECTORY=./backups
-```
-
-## Usage
-
-### Quick Start - Create Rebuild Package
+### 2. Install Dependencies
 ```bash
-# Create comprehensive rebuild package (recommended)
-npm run rebuild-package
-
-# Create configuration-only rebuild package (no data download)
-npm run rebuild-package -- --metadata-only
-
-# Custom output directory
-npm run rebuild-package -- --output ./my-rebuild-package
+npm install
 ```
+
+### 3. Installation Instructions for Required Tools
+
+The application includes a setup wizard that will detect missing tools and provide installation instructions. However, you can also install them manually:
+
+#### Google Cloud SDK (gcloud)
+
+**macOS:**
+```bash
+# Using Homebrew (recommended)
+brew install --cask google-cloud-sdk
+
+# Or download from:
+# https://cloud.google.com/sdk/docs/install
+```
+
+**Windows:**
+- Download and run the installer from: https://cloud.google.com/sdk/docs/install-sdk#windows
+- Or use Chocolatey: `choco install gcloudsdk`
+
+**Linux:**
+```bash
+# Download and run the installation script
+curl https://sdk.cloud.google.com | bash
+exec -l $SHELL
+```
+
+**Verify installation:**
+```bash
+gcloud --version
+```
+
+#### Firebase CLI
+
+**All Platforms:**
+```bash
+# Using npm (requires Node.js)
+npm install -g firebase-tools
+
+# Or using Homebrew (macOS)
+brew install firebase-cli
+```
+
+**Verify installation:**
+```bash
+firebase --version
+```
+
+### 4. Run the Application
+
+**Desktop Application:**
+```bash
+npm start
+# or
+npm run electron
+```
+
+**Development Mode:**
+```bash
+npm run dev
+```
+
+## First-Time Setup
+
+When you first launch the application, you'll be guided through a setup wizard:
+
+1. **Authentication Setup**: The setup wizard will check for required tools
+   - If tools are missing, you'll see warnings with links to installation instructions
+   - Click "View Installation Instructions" for detailed setup guides
+
+2. **Google Cloud Authentication**:
+   - Click "Authenticate Google Cloud"
+   - This will open a browser window for OAuth authentication
+   - If OAuth fails, it will fall back to gcloud CLI authentication
+
+3. **Firebase Authentication**:
+   - Click "Authenticate Firebase"
+   - This will open a browser window for OAuth authentication
+   - If OAuth fails, it will fall back to Firebase CLI authentication
+
+4. **Complete Setup**: Once both authentications are successful, click "Complete Setup"
+
+5. **Project Management**: After setup, you can:
+   - Create new projects from the Projects page
+   - Fetch projects automatically from Firebase/Google Cloud
+   - Configure backup directories
+   - Start backing up your projects
+
+## Using the Desktop Application
+
+### Project Management
+- Navigate to the **Projects** page to manage your Firebase projects
+- Click **Create Project** to add a new project
+- Use **Fetch** to automatically import projects from Firebase/Google Cloud
+- Select multiple projects to bulk import
+- Set a project as current to use it for backups
+
+### Backup Operations
+1. Navigate to the **Backup** page
+2. Select a project from the dropdown (or enter a Project ID manually)
+3. Choose backup options:
+   - Firestore Data
+   - Storage Files
+   - Authentication Users
+   - Project Metadata
+   - Infrastructure Config
+   - Metadata Only (no data download)
+4. Click **Start Backup**
+5. Monitor progress in real-time with the progress bar and step indicators
+
+### Restore Operations
+1. Navigate to the **Restore** page
+2. Enter the backup path or select from history
+3. Choose **Dry Run** to preview without executing
+4. Click **Start Restore**
+
+### Scheduled Backups
+1. Navigate to the **Scheduled** page
+2. Click **Create Schedule**
+3. Configure:
+   - Schedule name
+   - Project to backup
+   - Cron expression (e.g., `0 2 * * *` for daily at 2 AM)
+   - Backup options
+   - Enable/disable schedule
+4. Schedules run automatically in the background
+
+### Backup History
+- Navigate to the **History** page to view all backups
+- Click **Restore** on any backup to restore from it
+
+### Authentication Management
+- Navigate to the **Auth** page to:
+  - View current authentication status
+  - Re-authenticate Google Cloud or Firebase
+  - Export/import configuration
+  - Access project management
+
+## CLI Usage
+
+The application also supports command-line usage for automation:
 
 ### Backup Operations
 ```bash
 # Full backup (with data download)
-npm run backup
+npm run backup-cli
 
 # Configuration documentation only (no data download)
-npm run backup -- --metadata-only
+npm run backup-cli -- --metadata-only
 
 # Backup only specific services
 node src/index.js backup --firestore-only
 node src/index.js backup --storage-only
 node src/index.js backup --auth-only
-
-# Configuration only for specific services
-node src/index.js backup --firestore-only --metadata-only
-node src/index.js backup --storage-only --metadata-only
-
-# Backup without compression
-node src/index.js backup --no-compress
 ```
 
 ### Restore Operations
 ```bash
 # Restore from backup
-npm run restore
+npm run restore-cli
 
 # Dry run (preview without executing)
 node src/index.js restore --dry-run
@@ -179,10 +230,66 @@ node src/index.js restore --storage-only
 node src/index.js restore --auth-only
 ```
 
-### List Backups
+### Using auth.sh Script (Alternative CLI Setup)
+
+For CLI-only usage without the Electron app:
+
 ```bash
-# List all available backups
-npm run list
+# Run the authentication script
+./auth.sh
+
+# Or use the npm script
+npm run auth
+```
+
+**What the script does:**
+1. Checks Prerequisites: Verifies Google Cloud CLI and Firebase CLI are installed
+2. Authenticates: Logs you into Google Cloud and sets up application default credentials
+3. Lists Projects: Shows all Firebase projects you have access to
+4. Interactive Selection: Lets you choose which project to work with
+5. Tests Connections: Verifies access to Firestore, Storage, Auth, and Functions
+6. Sets Environment: Automatically configures project settings
+7. Validates Setup: Tests the disaster recovery tool connection
+
+## Configuration
+
+### Environment Variables (CLI Mode)
+
+For CLI usage, create a `.env` file in the project root:
+
+```env
+FIREBASE_PROJECT_ID=your-project-id
+FIREBASE_STORAGE_BUCKET=your-project-id.appspot.com
+BACKUP_DIRECTORY=./backups
+```
+
+### Desktop Application Configuration
+
+The desktop application stores configuration in:
+- **Database files**: `~/Library/Application Support/Firebase Disaster Recovery/databases/` (macOS)
+- **Settings**: Electron store configuration
+- **Projects**: Managed through the GUI
+
+## Building the Application
+
+### Development Build
+```bash
+npm run dev
+```
+
+### Production Build
+```bash
+# Build for current platform
+npm run build
+
+# Build for macOS
+npm run build:mac
+
+# Build for Windows
+npm run build:win
+
+# Build for Linux
+npm run build:linux
 ```
 
 ## Backup Structure
@@ -227,86 +334,63 @@ backups/
 │   └── metadata.json
 ```
 
-### Rebuild Package
-```
-rebuild-package/
-├── rebuild-package-YYYY-MM-DD-HH-mm-ss/
-│   ├── backup/                    # Complete Firebase backup
-│   │   ├── firestore/            # Firestore data
-│   │   ├── storage/              # Storage files
-│   │   ├── auth/                 # Authentication users
-│   │   ├── project-metadata/     # Firebase configuration
-│   │   └── infrastructure/       # Complete infrastructure config
-│   │       ├── secrets/          # Environment variables & API keys
-│   │       ├── cdn/              # CDN configuration
-│   │       ├── load-balancer/    # Load balancer config
-│   │       ├── dns/              # DNS and domain config
-│   │       ├── ssl/              # SSL/TLS certificates
-│   │       ├── cloud-provider/   # Cloud provider config
-│   │       ├── templates/        # Infrastructure as Code
-│   │       └── documentation/    # Infrastructure guides
-│   ├── documentation/            # Comprehensive guides
-│   │   ├── COMPLETE_REBUILD_GUIDE.md
-│   │   └── TECHNICAL_DOCUMENTATION.md
-│   ├── scripts/                  # Automated deployment scripts
-│   │   ├── restore-all.js
-│   │   ├── setup.js
-│   │   └── package.json
-│   ├── env.example               # Environment template
-│   └── metadata.json            # Package metadata
-```
-
-## Rebuild Package Features
-
-The rebuild package (`npm run rebuild-package`) creates a comprehensive disaster recovery package that includes:
-
-### 📦 Complete Backup
-- All Firestore collections and documents with real structure (12+ collections, 107 indexes)
-- All Storage files with metadata and bucket configuration
-- All Authentication user accounts with real Firebase Auth settings
-- **141+ actual secrets** from Google Cloud Secret Manager
-- **Real infrastructure data**: CDN backend services, load balancer URL maps, DNS zones, SSL certificates
-- **Complete Google Cloud coverage**: 94+ APIs, 18 service accounts, networks, subnets, Cloud Functions, Cloud Run
-- Project configuration and metadata
-
-### 📖 Documentation
-- **Complete Rebuild Guide**: Step-by-step instructions for rebuilding your entire stack
-- **Infrastructure Guide**: Detailed infrastructure rebuild procedures
-- **Technical Documentation**: Data formats, API references, and technical details
-- **Configuration Templates**: Ready-to-use templates for all services
-
-### 🚀 Automated Scripts
-- **Setup Script**: Validates environment and creates necessary files
-- **Restore Script**: Automated restoration of all Firebase services
-- **Infrastructure Scripts**: Templates for infrastructure deployment
-- **Dry Run Mode**: Preview operations before executing
-
-### 🔧 Configuration Templates
-- Environment variable templates
-- Security rules templates
-- Authentication provider configuration guides
-- Functions deployment instructions
-- **Infrastructure as Code templates** (Terraform, Docker, Kubernetes)
-- **CDN and load balancer configurations**
-- **DNS and SSL certificate management**
-
-## Remote Rebuild Process
-
-1. **Create Rebuild Package**: `npm run rebuild-package`
-2. **Transfer Package**: Copy the rebuild package to your new environment
-3. **Set Up New Project**: Create new Firebase project
-4. **Run Setup Script**: `node scripts/setup.js`
-5. **Configure Environment**: Update `.env` with new project details
-6. **Restore Data**: `node scripts/restore-all.js all`
-7. **Verify**: Test all functionality
-
 ## Security Considerations
 
-- **Service Account Keys**: Never commit to version control
-- **Environment Variables**: Update all hardcoded project IDs
+- **Service Account Keys**: Never commit to version control (already in `.gitignore`)
+- **Environment Variables**: Never commit `.env` files (already in `.gitignore`)
+- **Database Files**: User data stored locally is not committed (already in `.gitignore`)
 - **Security Rules**: Review and update for your environment
-- **Authentication**: Reconfigure OAuth providers
+- **Authentication**: Reconfigure OAuth providers after restore
 - **CORS Settings**: Update if using custom domains
+
+## Dependencies
+
+### Updated Dependencies (Security Fixes)
+- **@seald-io/nedb** (v4.1.2): Secure replacement for nedb (fixes prototype pollution vulnerabilities)
+- **Electron** (v35.7.5): Updated to fix ASAR integrity bypass vulnerability
+
+### Key Dependencies
+- `electron`: Desktop application framework
+- `electron-store`: Settings storage
+- `@seald-io/nedb`: Secure database for projects, backups, and schedules
+- `firebase-admin`: Firebase SDK
+- `node-cron`: Scheduled backups
+- `express`: OAuth callback server
+
+## Troubleshooting
+
+### Tools Not Detected
+- Make sure `gcloud` and `firebase` are in your PATH
+- Restart the application after installing tools
+- Check installation with: `gcloud --version` and `firebase --version`
+
+### Authentication Issues
+- Use the **Auth** page to check authentication status
+- Click **Reauth** buttons to refresh authentication
+- Check that you have proper permissions in Google Cloud Console
+
+### Backup Failures
+- Check that the selected project has proper permissions
+- Verify authentication is still valid
+- Check backup directory permissions
+
+## Development
+
+### Project Structure
+```
+Firebase-DR/
+├── electron/          # Electron main process
+│   ├── main.js       # Main process entry point
+│   ├── preload.js    # Preload script (IPC bridge)
+│   └── services/     # OAuth service
+├── renderer/         # Renderer process (UI)
+│   ├── index.html    # Main application UI
+│   └── setup.html    # Setup wizard UI
+├── src/              # CLI application code
+│   ├── services/     # Backup/restore services
+│   └── utils/        # Utility functions
+└── package.json      # Dependencies and scripts
+```
 
 ## License
 

@@ -1,6 +1,6 @@
 {
   "name": "firebase-disaster-recovery",
-  "version": "1.0.0",
+  "version": "1.2.4",
   "description": "A comprehensive Electron application for backing up Firebase projects and Google Cloud infrastructure for disaster recovery",
   "main": "electron/main.js",
   "scripts": {
