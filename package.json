@@ -1,0 +1,73 @@
+{
+  "name": "firebase-disaster-recovery",
+  "version": "1.0.0",
+  "description": "A comprehensive Electron application for backing up Firebase projects and Google Cloud infrastructure for disaster recovery",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "electron": "electron .",
+    "electron-dev": "ELECTRON_IS_DEV=1 electron . --dev",
+    "build": "electron-builder",
+    "build:mac": "electron-builder --mac",
+    "backup-cli": "node src/index.js backup",
+    "restore-cli": "node src/index.js restore",
+    "rebuild-package-cli": "node src/index.js rebuild-package",
+    "list-cli": "node src/index.js list"
+  },
+  "keywords": ["firebase", "backup", "disaster-recovery", "firestore", "storage", "google-cloud", "infrastructure", "secrets", "cdn", "dns", "ssl", "electron"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "firebase-admin": "^12.0.0",
+    "commander": "^11.1.0",
+    "fs-extra": "^11.2.0",
+    "path": "^0.12.7",
+    "chalk": "^4.1.2",
+    "ora": "^5.4.1",
+    "inquirer": "^8.2.6",
+    "archiver": "^6.0.1",
+    "unzipper": "^0.10.14",
+    "dotenv": "^16.3.1",
+    "@seald-io/nedb": "^4.1.2",
+    "electron-store": "^8.1.0",
+    "node-fetch": "^2.7.0",
+    "express": "^4.18.2",
+    "node-cron": "^3.0.3"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2",
+    "electron-builder": "^24.9.1",
+    "electron": "^35.7.5"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "build": {
+    "appId": "com.firebase.disaster.recovery",
+    "productName": "Firebase Disaster Recovery",
+    "icon": "fb.png",
+    "mac": {
+      "category": "public.app-category.utilities",
+      "icon": "fb.png",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": ["x64"]
+        },
+        {
+          "target": "dmg",
+          "arch": ["arm64"]
+        }
+      ]
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "fb.png"
+    },
+    "linux": {
+      "target": "AppImage",
+      "icon": "fb.png"
+    }
+  }
+}

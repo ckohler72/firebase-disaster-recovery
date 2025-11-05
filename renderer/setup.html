@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Firebase Disaster Recovery - Setup</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --bg-primary: #1a1a1a;
+            --bg-secondary: #242424;
+            --bg-tertiary: #2d2d2d;
+            --text-primary: #e0e0e0;
+            --text-secondary: #b0b0b0;
+            --accent-maroon: #800020;
+            --accent-maroon-light: #a00030;
+            --accent-maroon-dark: #600015;
+            --border-color: #3a3a3a;
+            --border-hover: #4a4a4a;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        
+        .setup-container {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            width: 600px;
+            max-width: 90vw;
+            padding: 32px;
+            position: relative;
+        }
+        
+        h1 {
+            color: var(--text-primary);
+            margin-bottom: 8px;
+            font-size: 28px;
+            font-weight: 600;
+        }
+        
+        .subtitle {
+            color: var(--text-secondary);
+            margin-bottom: 32px;
+            font-size: 14px;
+        }
+        
+        .step {
+            margin-bottom: 24px;
+            padding: 20px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-left: 4px solid var(--accent-maroon);
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+        
+        .step:hover {
+            border-color: var(--border-hover);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        .step-title {
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 16px;
+        }
+        
+        .step-number {
+            background: var(--accent-maroon);
+            color: white;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        .step p {
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-bottom: 16px;
+            line-height: 1.5;
+        }
+        
+        .btn {
+            padding: 12px 20px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-radius: 6px;
+            width: 100%;
+        }
+        
+        .btn:hover {
+            background: var(--accent-maroon);
+            border-color: var(--accent-maroon);
+            color: white;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(128, 0, 32, 0.3);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .btn-primary {
+            background: var(--accent-maroon);
+            border-color: var(--accent-maroon);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: var(--accent-maroon-light);
+            border-color: var(--accent-maroon-light);
+            color: white;
+        }
+        
+        .btn-secondary {
+            border-color: var(--border-color);
+            color: var(--text-secondary);
+            background: transparent;
+        }
+        
+        .btn-secondary:hover {
+            background: var(--accent-maroon);
+            border-color: var(--accent-maroon);
+            color: white;
+        }
+        
+        .status {
+            padding: 12px 16px;
+            border: 1px solid;
+            margin-top: 12px;
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            line-height: 1.5;
+            border-radius: 6px;
+        }
+        
+        .status.success {
+            background: rgba(76, 175, 80, 0.1);
+            color: #4caf50;
+            border-color: #4caf50;
+        }
+        
+        .status.error {
+            background: rgba(211, 47, 47, 0.1);
+            color: #d32f2f;
+            border-color: #d32f2f;
+        }
+        
+        .status.info {
+            background: rgba(33, 150, 243, 0.1);
+            color: #2196f3;
+            border-color: #2196f3;
+        }
+        
+        .actions {
+            margin-top: 24px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            border-top: 1px solid var(--border-color);
+            padding-top: 24px;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid currentColor;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .complete-message {
+            padding: 20px;
+            background: rgba(76, 175, 80, 0.1);
+            border: 1px solid #4caf50;
+            border-radius: 8px;
+            margin-top: 24px;
+            color: #4caf50;
+            text-align: center;
+            font-size: 14px;
+        }
+        
+        .warning-banner {
+            padding: 16px;
+            background: rgba(255, 152, 0, 0.1);
+            border: 1px solid #ff9800;
+            border-radius: 8px;
+            margin-bottom: 24px;
+            color: #ff9800;
+            font-size: 14px;
+        }
+        
+        .warning-banner h3 {
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #ff9800;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .warning-banner ul {
+            margin-left: 20px;
+            margin-top: 8px;
+            line-height: 1.8;
+        }
+        
+        .warning-banner .help-link {
+            color: #ff9800;
+            text-decoration: underline;
+            cursor: pointer;
+            margin-top: 8px;
+            display: inline-block;
+        }
+        
+        .warning-banner .help-link:hover {
+            color: #ffb74d;
+        }
+        
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(4px);
+        }
+        
+        .modal.hidden {
+            display: none;
+        }
+        
+        .modal-content {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            padding: 32px;
+            width: 90%;
+            max-width: 700px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            border-radius: 12px;
+        }
+        
+        .modal-content h2 {
+            color: var(--text-primary);
+            font-size: 24px;
+            font-weight: 600;
+            border-bottom: 2px solid var(--accent-maroon);
+            padding-bottom: 12px;
+            margin-bottom: 24px;
+        }
+        
+        .modal-content h3 {
+            color: var(--text-primary);
+            font-size: 18px;
+            font-weight: 600;
+            margin-top: 24px;
+            margin-bottom: 12px;
+        }
+        
+        .modal-content h4 {
+            color: var(--text-primary);
+            font-size: 16px;
+            font-weight: 600;
+            margin-top: 16px;
+            margin-bottom: 8px;
+        }
+        
+        .modal-content p {
+            color: var(--text-secondary);
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 16px;
+        }
+        
+        .modal-content code {
+            background: var(--bg-tertiary);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            color: var(--text-primary);
+        }
+        
+        .modal-content pre {
+            background: var(--bg-tertiary);
+            padding: 16px;
+            border-radius: 6px;
+            overflow-x: auto;
+            margin-bottom: 16px;
+            border: 1px solid var(--border-color);
+        }
+        
+        .modal-content pre code {
+            background: transparent;
+            padding: 0;
+            color: var(--text-primary);
+        }
+        
+        .modal-content ul {
+            margin-left: 24px;
+            margin-bottom: 16px;
+            color: var(--text-secondary);
+            line-height: 1.8;
+        }
+        
+        .modal-content li {
+            margin-bottom: 8px;
+        }
+        
+        .modal-content a {
+            color: var(--accent-maroon);
+            text-decoration: none;
+        }
+        
+        .modal-content a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="setup-container">
+        <h1>🔥 Firebase Disaster Recovery</h1>
+        <p class="subtitle">Authentication Setup</p>
+        
+        <div id="warningBanner" class="warning-banner hidden">
+            <h3>⚠️ Required Tools Missing</h3>
+            <p>The following tools need to be installed before authentication will work:</p>
+            <ul id="missingToolsList"></ul>
+            <a class="help-link" id="showHelpLink">View Installation Instructions →</a>
+        </div>
+        
+        <form id="setupForm">
+            <div class="step">
+                <div class="step-title">
+                    <span class="step-number">1</span>
+                    <span>Google Cloud Authentication</span>
+                </div>
+                <p>Authenticate with Google Cloud Platform to access your Firebase projects and services.</p>
+                <button type="button" class="btn btn-primary" id="authGoogleBtn">
+                    Authenticate Google Cloud
+                </button>
+                <div id="googleAuthStatus" class="status hidden"></div>
+            </div>
+            
+            <div class="step">
+                <div class="step-title">
+                    <span class="step-number">2</span>
+                    <span>Firebase Authentication</span>
+                </div>
+                <p>Authenticate with Firebase Console to manage your Firebase projects.</p>
+                <button type="button" class="btn btn-primary" id="authFirebaseBtn">
+                    Authenticate Firebase
+                </button>
+                <div id="firebaseAuthStatus" class="status hidden"></div>
+            </div>
+            
+            <div id="completeMessage" class="complete-message hidden">
+                ✅ Authentication complete! You can now close this window and start using the application.
+            </div>
+            
+            <div class="actions">
+                <button type="button" class="btn btn-secondary" id="cancelBtn">Cancel</button>
+                <button type="button" class="btn btn-primary" id="completeBtn" style="display: none;">
+                    Complete Setup
+                </button>
+            </div>
+        </form>
+    </div>
+    
+    <!-- Help Modal -->
+    <div id="helpModal" class="modal hidden">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <h2>Installation Instructions</h2>
+            
+            <h3>Google Cloud SDK (gcloud)</h3>
+            <p>The Google Cloud SDK is required for Google Cloud authentication and project management.</p>
+            
+            <h4>macOS:</h4>
+            <pre><code># Using Homebrew (recommended)
+brew install --cask google-cloud-sdk
+
+# Or download from:
+# https://cloud.google.com/sdk/docs/install</code></pre>
+            
+            <h4>Windows:</h4>
+            <pre><code># Download and run the installer from:
+# https://cloud.google.com/sdk/docs/install-sdk#windows
+
+# Or use Chocolatey
+choco install gcloudsdk</code></pre>
+            
+            <h4>Linux:</h4>
+            <pre><code># Download and run the installation script
+curl https://sdk.cloud.google.com | bash
+exec -l $SHELL</code></pre>
+            
+            <p>After installation, verify it works:</p>
+            <pre><code>gcloud --version</code></pre>
+            
+            <h3>Firebase CLI</h3>
+            <p>The Firebase CLI is required for Firebase authentication and project management.</p>
+            
+            <h4>Installation (All Platforms):</h4>
+            <pre><code># Using npm (requires Node.js)
+npm install -g firebase-tools
+
+# Or using Homebrew (macOS)
+brew install firebase-cli</code></pre>
+            
+            <p>After installation, verify it works:</p>
+            <pre><code>firebase --version</code></pre>
+            
+            <h3>Node.js (if not already installed)</h3>
+            <p>Node.js is required for Firebase CLI installation and running this application.</p>
+            
+            <h4>All Platforms:</h4>
+            <p>Download and install from: <a href="https://nodejs.org/" target="_blank">https://nodejs.org/</a></p>
+            <p>Or use a version manager:</p>
+            <ul>
+                <li><strong>nvm</strong> (macOS/Linux): <code>curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.0/install.sh | bash</code></li>
+                <li><strong>nvm-windows</strong>: Download from <a href="https://github.com/coreybutler/nvm-windows/releases" target="_blank">GitHub</a></li>
+            </ul>
+            
+            <p>After installation, verify it works:</p>
+            <pre><code>node --version
+npm --version</code></pre>
+            
+            <h3>Verification</h3>
+            <p>After installing all tools, close and reopen this setup window to verify they are detected.</p>
+            
+            <div style="margin-top: 32px; display: flex; justify-content: flex-end;">
+                <button class="btn btn-primary" id="closeHelpBtn">Close</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const authGoogleBtn = document.getElementById('authGoogleBtn');
+        const authFirebaseBtn = document.getElementById('authFirebaseBtn');
+        const cancelBtn = document.getElementById('cancelBtn');
+        const completeBtn = document.getElementById('completeBtn');
+        const completeMessage = document.getElementById('completeMessage');
+        const warningBanner = document.getElementById('warningBanner');
+        const missingToolsList = document.getElementById('missingToolsList');
+        const showHelpLink = document.getElementById('showHelpLink');
+        const helpModal = document.getElementById('helpModal');
+        const closeHelpBtn = document.getElementById('closeHelpBtn');
+        
+        let googleAuthenticated = false;
+        let firebaseAuthenticated = false;
+        
+        // Check for required tools on page load
+        async function checkRequiredTools() {
+            try {
+                const tools = await window.electronAPI.checkRequiredTools();
+                const missingTools = [];
+                
+                if (!tools.gcloud.installed) {
+                    missingTools.push('Google Cloud SDK (gcloud)');
+                }
+                
+                if (!tools.firebase.installed) {
+                    missingTools.push('Firebase CLI');
+                }
+                
+                if (missingTools.length > 0) {
+                    warningBanner.classList.remove('hidden');
+                    missingToolsList.innerHTML = missingTools.map(tool => `<li>${tool}</li>`).join('');
+                    
+                    // Disable auth buttons if tools are missing
+                    authGoogleBtn.disabled = !tools.gcloud.installed;
+                    authFirebaseBtn.disabled = !tools.firebase.installed;
+                } else {
+                    warningBanner.classList.add('hidden');
+                }
+            } catch (error) {
+                console.error('Error checking required tools:', error);
+            }
+        }
+        
+        // Check tools on page load
+        checkRequiredTools();
+        
+        // Help modal handlers
+        showHelpLink.addEventListener('click', () => {
+            helpModal.classList.remove('hidden');
+        });
+        
+        closeHelpBtn.addEventListener('click', () => {
+            helpModal.classList.add('hidden');
+        });
+        
+        helpModal.addEventListener('click', (e) => {
+            if (e.target === helpModal) {
+                helpModal.classList.add('hidden');
+            }
+        });
+        
+        function checkCompletion() {
+            if (googleAuthenticated && firebaseAuthenticated) {
+                completeBtn.style.display = 'block';
+                completeMessage.classList.remove('hidden');
+            }
+        }
+        
+        // Google Cloud Authentication
+        authGoogleBtn.addEventListener('click', async () => {
+            authGoogleBtn.disabled = true;
+            authGoogleBtn.innerHTML = 'Authenticating...<span class="loading"></span>';
+            
+            const statusDiv = document.getElementById('googleAuthStatus');
+            statusDiv.classList.remove('hidden');
+            statusDiv.className = 'status info';
+            statusDiv.textContent = 'Opening authentication window...';
+            
+            try {
+                const result = await window.electronAPI.authenticateGoogle();
+                
+                if (result.success) {
+                    statusDiv.className = 'status success';
+                    const method = result.method ? ` (${result.method})` : '';
+                    statusDiv.textContent = `✅ Successfully authenticated with Google Cloud${method}`;
+                    if (result.warning) {
+                        statusDiv.textContent += `\n⚠️ ${result.warning}`;
+                    }
+                    googleAuthenticated = true;
+                    checkCompletion();
+                } else {
+                    statusDiv.className = 'status error';
+                    let errorMsg = 'Error: ' + (result.error || 'Unknown error');
+                    if (result.suggestion) {
+                        errorMsg += '\n' + result.suggestion;
+                    }
+                    statusDiv.textContent = errorMsg;
+                    statusDiv.style.whiteSpace = 'pre-line';
+                }
+            } catch (error) {
+                statusDiv.className = 'status error';
+                statusDiv.textContent = 'Error: ' + error.message;
+            }
+            
+            authGoogleBtn.disabled = false;
+            authGoogleBtn.innerHTML = 'Authenticate Google Cloud';
+        });
+        
+        // Firebase Authentication
+        authFirebaseBtn.addEventListener('click', async () => {
+            authFirebaseBtn.disabled = true;
+            authFirebaseBtn.innerHTML = 'Authenticating...<span class="loading"></span>';
+            
+            const statusDiv = document.getElementById('firebaseAuthStatus');
+            statusDiv.classList.remove('hidden');
+            statusDiv.className = 'status info';
+            statusDiv.textContent = 'Opening authentication window...';
+            
+            try {
+                const result = await window.electronAPI.authenticateFirebase();
+                
+                if (result.success) {
+                    statusDiv.className = 'status success';
+                    const method = result.method ? ` (${result.method})` : '';
+                    statusDiv.textContent = `✅ Successfully authenticated with Firebase${method}`;
+                    if (result.warning) {
+                        statusDiv.textContent += `\n⚠️ ${result.warning}`;
+                    }
+                    firebaseAuthenticated = true;
+                    checkCompletion();
+                } else {
+                    statusDiv.className = 'status error';
+                    let errorMsg = 'Error: ' + (result.error || 'Unknown error');
+                    if (result.suggestion) {
+                        errorMsg += '\n' + result.suggestion;
+                    }
+                    statusDiv.textContent = errorMsg;
+                    statusDiv.style.whiteSpace = 'pre-line';
+                }
+            } catch (error) {
+                statusDiv.className = 'status error';
+                statusDiv.textContent = 'Error: ' + error.message;
+            }
+            
+            authFirebaseBtn.disabled = false;
+            authFirebaseBtn.innerHTML = 'Authenticate Firebase';
+        });
+        
+        // Complete Setup
+        completeBtn.addEventListener('click', async () => {
+            completeBtn.disabled = true;
+            completeBtn.innerHTML = 'Completing...<span class="loading"></span>';
+            
+            try {
+                await window.electronAPI.completeSetup();
+                // Window will close automatically
+            } catch (error) {
+                alert('Error completing setup: ' + error.message);
+                completeBtn.disabled = false;
+                completeBtn.innerHTML = 'Complete Setup';
+            }
+        });
+        
+        // Cancel
+        cancelBtn.addEventListener('click', () => {
+            window.close();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,1948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Firebase Disaster Recovery</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --bg-primary: #1a1a1a;
+            --bg-secondary: #242424;
+            --bg-tertiary: #2d2d2d;
+            --text-primary: #e0e0e0;
+            --text-secondary: #b0b0b0;
+            --accent-maroon: #800020;
+            --accent-maroon-light: #a00030;
+            --accent-maroon-dark: #600015;
+            --border-color: #3a3a3a;
+            --border-hover: #4a4a4a;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .header {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border-color);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+            position: relative;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header-content {
+            flex: 1;
+        }
+        
+        .project-selector {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .project-selector select {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 8px 12px;
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            cursor: pointer;
+            min-width: 220px;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+        
+        .project-selector select:focus {
+            outline: none;
+            border-color: var(--accent-maroon);
+            box-shadow: 0 0 0 3px rgba(128, 0, 32, 0.1);
+        }
+        
+        .project-selector-label {
+            font-size: 13px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 4px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        
+        .header .subtitle {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        
+        .container {
+            display: flex;
+            height: calc(100vh - 65px);
+        }
+        
+        .sidebar {
+            width: 220px;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border-color);
+            padding: 20px 0;
+            overflow-y: auto;
+        }
+        
+        .sidebar-item {
+            padding: 12px 20px;
+            margin-bottom: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            border-left: 3px solid transparent;
+        }
+        
+        .sidebar-item:hover {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+        
+        .sidebar-item.active {
+            background: var(--accent-maroon);
+            color: white;
+            border-left-color: var(--accent-maroon);
+            font-weight: 600;
+        }
+        
+        .main-content {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+            background: var(--bg-primary);
+        }
+        
+        .card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            padding: 24px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        .card h2 {
+            margin-bottom: 20px;
+            color: var(--text-primary);
+            font-size: 20px;
+            font-weight: 600;
+            border-bottom: 2px solid var(--accent-maroon);
+            padding-bottom: 10px;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-right: 10px;
+            margin-bottom: 10px;
+            border-radius: 6px;
+        }
+        
+        .btn:hover {
+            background: var(--accent-maroon);
+            border-color: var(--accent-maroon);
+            color: white;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(128, 0, 32, 0.3);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn-primary {
+            background: var(--accent-maroon);
+            border-color: var(--accent-maroon);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: var(--accent-maroon-light);
+            border-color: var(--accent-maroon-light);
+            color: white;
+        }
+        
+        .btn-secondary {
+            border-color: var(--border-color);
+            color: var(--text-secondary);
+        }
+        
+        .btn-secondary:hover {
+            background: var(--accent-maroon);
+            border-color: var(--accent-maroon);
+            color: white;
+        }
+        
+        .btn-danger {
+            border-color: #d32f2f;
+            color: #d32f2f;
+        }
+        
+        .btn-danger:hover {
+            background: var(--accent-maroon);
+            border-color: var(--accent-maroon);
+            color: white;
+        }
+        
+        .form-group {
+            margin-bottom: 12px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--text-primary);
+            font-size: 14px;
+        }
+        
+        input[type="text"],
+        input[type="password"],
+        select {
+            width: 100%;
+            padding: 10px 14px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+        
+        input:focus,
+        select:focus {
+            outline: none;
+            border-color: var(--accent-maroon);
+            box-shadow: 0 0 0 3px rgba(128, 0, 32, 0.1);
+        }
+        
+        input::placeholder {
+            color: var(--text-secondary);
+            opacity: 0.6;
+        }
+        
+        .backup-list {
+            margin-top: 15px;
+        }
+        
+        .backup-item {
+            padding: 16px;
+            border: 1px solid var(--border-color);
+            border-left: 4px solid var(--accent-maroon);
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--bg-tertiary);
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+        
+        .backup-item:hover {
+            border-color: var(--border-hover);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        .backup-info {
+            flex: 1;
+        }
+        
+        .backup-info h3 {
+            margin-bottom: 6px;
+            font-size: 15px;
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+        
+        .backup-info p {
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .status {
+            padding: 12px 16px;
+            border: 1px solid;
+            margin-top: 12px;
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            line-height: 1.5;
+            border-radius: 6px;
+        }
+        
+        .status.success {
+            background: rgba(76, 175, 80, 0.1);
+            color: #4caf50;
+            border-color: #4caf50;
+        }
+        
+        .status.error {
+            background: rgba(211, 47, 47, 0.1);
+            color: #d32f2f;
+            border-color: #d32f2f;
+        }
+        
+        .status.info {
+            background: rgba(33, 150, 243, 0.1);
+            color: #2196f3;
+            border-color: #2196f3;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid var(--accent-maroon);
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            margin-left: 8px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .checkbox-group {
+            margin-bottom: 10px;
+        }
+        
+        .checkbox-group label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: normal;
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+        
+        input[type="checkbox"] {
+            width: auto;
+            accent-color: var(--accent-maroon);
+            cursor: pointer;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: var(--bg-tertiary);
+            border: none;
+            margin-top: 12px;
+            overflow: hidden;
+            border-radius: 3px;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: var(--accent-maroon);
+            transition: width 0.3s;
+            width: 0%;
+            border-radius: 3px;
+        }
+        
+        .progress-steps {
+            margin-top: 15px;
+            font-size: 12px;
+        }
+        
+        .progress-step {
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            border-left: 3px solid;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-family: 'Inter', sans-serif;
+            border-radius: 4px;
+        }
+        
+        .progress-step.active {
+            background: rgba(128, 0, 32, 0.1);
+            color: var(--accent-maroon);
+            border-color: var(--accent-maroon);
+        }
+        
+        .progress-step.completed {
+            background: rgba(76, 175, 80, 0.1);
+            color: #4caf50;
+            border-color: #4caf50;
+        }
+        
+        .progress-step.pending {
+            color: var(--text-secondary);
+            border-color: var(--border-color);
+        }
+        
+        .step-icon {
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            border-radius: 50%;
+        }
+        
+        .step-icon.active {
+            background: var(--accent-maroon);
+            color: white;
+        }
+        
+        .step-icon.completed {
+            background: #4caf50;
+            color: white;
+        }
+        
+        .step-icon.pending {
+            background: var(--bg-tertiary);
+            color: var(--text-secondary);
+        }
+        
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(4px);
+        }
+        
+        .modal.hidden {
+            display: none;
+        }
+        
+        /* Prevent clicks on modal background from closing it */
+        .modal-content {
+            pointer-events: auto;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            padding: 28px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            border-radius: 12px;
+        }
+        
+        .modal-content h2 {
+            color: var(--text-primary);
+            font-size: 22px;
+            font-weight: 600;
+            border-bottom: 2px solid var(--accent-maroon);
+            padding-bottom: 12px;
+            margin-bottom: 24px;
+        }
+        
+        .schedule-item {
+            padding: 16px;
+            border: 1px solid var(--border-color);
+            border-left: 4px solid var(--accent-maroon);
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--bg-tertiary);
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+        
+        .schedule-item:hover {
+            border-color: var(--border-hover);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        .schedule-info h3 {
+            margin-bottom: 8px;
+            font-size: 16px;
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+        
+        .schedule-info p {
+            color: var(--text-secondary);
+            font-size: 13px;
+            margin: 4px 0;
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .schedule-actions {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .schedule-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border: 1px solid;
+            font-size: 11px;
+            font-weight: 600;
+            margin-left: 12px;
+            border-radius: 4px;
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .schedule-badge.enabled {
+            background: rgba(76, 175, 80, 0.15);
+            color: #4caf50;
+            border-color: #4caf50;
+        }
+        
+        .schedule-badge.disabled {
+            background: rgba(211, 47, 47, 0.15);
+            color: #d32f2f;
+            border-color: #d32f2f;
+        }
+        
+        small {
+            color: var(--text-secondary);
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <h1>🔥 Firebase Disaster Recovery</h1>
+            <p class="subtitle">System v1.0</p>
+        </div>
+        <div class="project-selector">
+            <span class="project-selector-label">Project:</span>
+            <select id="projectSelector">
+                <option value="">Loading...</option>
+            </select>
+        </div>
+    </div>
+    
+    <div class="container">
+        <div class="sidebar">
+            <div class="sidebar-item active" data-page="backup">Backup</div>
+            <div class="sidebar-item" data-page="restore">Restore</div>
+            <div class="sidebar-item" data-page="backups">History</div>
+            <div class="sidebar-item" data-page="schedules">Scheduled</div>
+            <div class="sidebar-item" data-page="projects">Projects</div>
+            <div class="sidebar-item" data-page="settings">Auth</div>
+        </div>
+        
+        <div class="main-content">
+            <!-- Backup Page -->
+            <div id="backupPage" class="page">
+                <div class="card">
+                    <h2>Backup Operations</h2>
+                    <form id="backupForm">
+                        <div class="form-group">
+                            <label for="backupProjectId">PROJECT ID (OPTIONAL - Uses selected project if empty):</label>
+                            <input type="text" id="backupProjectId" 
+                                   placeholder="Auto-filled from selected project">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Backup Options</label>
+                            <div class="checkbox-group">
+                                <label>
+                                    <input type="checkbox" name="options" value="firestore" checked>
+                                    Firestore Data
+                                </label>
+                            </div>
+                            <div class="checkbox-group">
+                                <label>
+                                    <input type="checkbox" name="options" value="storage" checked>
+                                    Storage Files
+                                </label>
+                            </div>
+                            <div class="checkbox-group">
+                                <label>
+                                    <input type="checkbox" name="options" value="auth" checked>
+                                    Authentication Users
+                                </label>
+                            </div>
+                            <div class="checkbox-group">
+                                <label>
+                                    <input type="checkbox" name="options" value="metadata" checked>
+                                    Project Metadata
+                                </label>
+                            </div>
+                            <div class="checkbox-group">
+                                <label>
+                                    <input type="checkbox" name="options" value="infrastructure" checked>
+                                    Infrastructure Config
+                                </label>
+                            </div>
+                            <div class="checkbox-group">
+                                <label>
+                                    <input type="checkbox" name="metadataOnly">
+                                    Metadata Only (No Data Download)
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary" id="backupBtn">
+                            Start Backup
+                        </button>
+                    </form>
+                    <div id="backupStatus" class="status hidden"></div>
+                    <div id="backupProgress" class="hidden">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="backupProgressFill"></div>
+                        </div>
+                        <div class="progress-steps" id="backupProgressSteps"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Restore Page -->
+            <div id="restorePage" class="page hidden">
+                <div class="card">
+                    <h2>Restore Operations</h2>
+                    <form id="restoreForm">
+                        <div class="form-group">
+                            <label for="restoreBackupPath">Backup Path</label>
+                            <input type="text" id="restoreBackupPath" required 
+                                   placeholder="/path/to/backup">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="dryRunRestore">
+                                Dry Run (Preview Only)
+                            </label>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary" id="restoreBtn">
+                            Start Restore
+                        </button>
+                    </form>
+                    <div id="restoreStatus" class="status hidden"></div>
+                    <div id="restoreProgress" class="hidden">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="restoreProgressFill"></div>
+                        </div>
+                        <div class="progress-steps" id="restoreProgressSteps"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Backups List Page -->
+            <div id="backupsPage" class="page hidden">
+                <div class="card">
+                    <h2>Backup History</h2>
+                    <div id="backupsList" class="backup-list">
+                        <p style="color: var(--text-secondary);">Loading backup history...</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Scheduled Backups Page -->
+            <div id="schedulesPage" class="page hidden">
+                <div class="card">
+                    <h2>Scheduled Backups</h2>
+                    <button class="btn btn-primary" id="createScheduleBtn">Create Schedule</button>
+                    <div id="schedulesList" style="margin-top: 20px;">
+                        <p style="color: var(--text-secondary);">Loading schedules...</p>
+                    </div>
+                </div>
+                
+                <!-- Schedule Modal -->
+                <div id="scheduleModal" class="modal hidden">
+                    <div class="modal-content" onclick="event.stopPropagation()">
+                        <h2 id="scheduleModalTitle">Create Schedule</h2>
+                        <form id="scheduleForm" onsubmit="return false;">
+                            <div class="form-group">
+                                <label for="scheduleName">Schedule Name</label>
+                                <input type="text" id="scheduleName" required>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="scheduleProject">PROJECT:</label>
+                                <select id="scheduleProject" required>
+                                    <option value="">[SELECT PROJECT]</option>
+                                </select>
+                                <small style="color: var(--text-secondary); font-size: 12px;">Select which project this schedule will backup</small>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="scheduleCron">Cron Expression</label>
+                                <input type="text" id="scheduleCron" required 
+                                       placeholder="0 2 * * * (Daily at 2 AM)">
+                                <small style="color: var(--text-secondary); font-size: 12px;">
+                                    Examples: "0 2 * * *" (Daily at 2 AM), "0 0 * * 0" (Weekly on Sunday), "0 0 1 * *" (Monthly on 1st)
+                                </small>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>Backup Options</label>
+                                <div class="checkbox-group">
+                                    <label><input type="checkbox" name="scheduleOptions" value="firestore" checked> Firestore</label>
+                                </div>
+                                <div class="checkbox-group">
+                                    <label><input type="checkbox" name="scheduleOptions" value="storage" checked> Storage</label>
+                                </div>
+                                <div class="checkbox-group">
+                                    <label><input type="checkbox" name="scheduleOptions" value="auth" checked> Auth</label>
+                                </div>
+                                <div class="checkbox-group">
+                                    <label><input type="checkbox" name="scheduleOptions" value="metadata" checked> Metadata</label>
+                                </div>
+                                <div class="checkbox-group">
+                                    <label><input type="checkbox" name="scheduleOptions" value="infrastructure" checked> Infrastructure</label>
+                                </div>
+                                <div class="checkbox-group">
+                                    <label><input type="checkbox" id="scheduleMetadataOnly"> Metadata Only</label>
+                                </div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>
+                                    <input type="checkbox" id="scheduleEnabled" checked>
+                                    Enable Schedule
+                                </label>
+                            </div>
+                            
+                            <div class="actions">
+                                <button type="button" class="btn btn-secondary" id="cancelScheduleBtn">[CANCEL]</button>
+                                <button type="submit" class="btn btn-primary">[SAVE] SCHEDULE</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Projects Management Page -->
+            <div id="projectsPage" class="page hidden">
+                <div class="card">
+                    <h2>[PROJECTS] MANAGEMENT</h2>
+                    <button class="btn btn-primary" id="createProjectBtn">[CREATE] PROJECT</button>
+                    <div id="projectsList" style="margin-top: 20px;">
+                        <p style="color: #006600;">> Loading projects...</p>
+                    </div>
+                </div>
+                
+                <!-- Project Modal -->
+                <div id="projectModal" class="modal hidden">
+                    <div class="modal-content" onclick="event.stopPropagation()">
+                        <h2 id="projectModalTitle">[CREATE] PROJECT</h2>
+                        <form id="projectForm">
+                            <div class="form-group">
+                                <label>SELECT FROM AVAILABLE PROJECTS:</label>
+                                <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                                    <div style="flex: 1; border: 1px solid #00ff00; padding: 10px; background: rgba(0, 255, 0, 0.05); max-height: 250px; overflow-y: auto;">
+                                        <div style="margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #00ff00;">
+                                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin-bottom: 0;">
+                                                <input type="checkbox" id="selectAllProjectsCheckbox">
+                                                <strong style="color: #00ff00; font-size: 12px;">[SELECT ALL] UNADDED PROJECTS</strong>
+                                            </label>
+                                        </div>
+                                        <div id="availableProjectsList">
+                                            <p style="color: #006600; font-size: 11px;">> Click [FETCH] to load projects</p>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="btn btn-secondary" id="fetchAvailableProjectsBtn" style="align-self: flex-start;">
+                                        [FETCH]
+                                    </button>
+                                </div>
+                                <small style="color: #006600; font-size: 11px;">
+                                    > Select multiple projects to add at once, or enter details manually below
+                                </small>
+                            </div>
+                            <div class="form-group">
+                                <label for="projectName">PROJECT NAME:</label>
+                                <input type="text" id="projectName" 
+                                       placeholder="My Firebase Project">
+                                <small style="color: #006600; font-size: 9px;">Required only if adding manually (not selecting from list)</small>
+                            </div>
+                            <div class="form-group">
+                                <label for="projectProjectId">PROJECT ID:</label>
+                                <input type="text" id="projectProjectId" 
+                                       placeholder="your-project-id">
+                                <small style="color: #006600; font-size: 9px;">Required only if adding manually (not selecting from list)</small>
+                            </div>
+                            <div class="form-group">
+                                <label for="projectStorageBucket">STORAGE BUCKET:</label>
+                                <input type="text" id="projectStorageBucket" 
+                                       placeholder="your-project-id.appspot.com">
+                                <small>Leave empty to auto-generate from Project ID</small>
+                            </div>
+                            <div class="form-group">
+                                <label for="projectBackupDirectory">BACKUP DIRECTORY:</label>
+                                <div class="input-group">
+                                    <input type="text" id="projectBackupDirectory" readonly
+                                           placeholder="[SELECT DIRECTORY]">
+                                    <button type="button" class="btn btn-secondary" id="projectSelectDirBtn">
+                                        BROWSE
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="actions">
+                                <button type="button" class="btn btn-secondary" id="cancelProjectBtn">[CANCEL]</button>
+                                <button type="submit" class="btn btn-primary">[SAVE] PROJECT</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Authentication Page -->
+            <div id="settingsPage" class="page hidden">
+                <div class="card">
+                    <h2>[AUTHENTICATION] STATUS</h2>
+                    
+                    <!-- Authentication Status -->
+                    <div style="margin-bottom: 20px; padding: 15px; border: 2px solid #00ff00; background: rgba(0, 255, 0, 0.05);">
+                        <h3 style="margin-bottom: 10px; font-size: 14px; color: #00ff00; text-transform: uppercase;">CURRENT AUTHENTICATION</h3>
+                        <div id="authStatusContainer">
+                            <p style="color: #006600;">> Loading authentication status...</p>
+                        </div>
+                        <div style="margin-top: 15px; display: flex; gap: 10px; flex-wrap: wrap;">
+                            <button class="btn btn-secondary" id="reauthGoogleBtn">[REAUTH] GOOGLE</button>
+                            <button class="btn btn-secondary" id="reauthFirebaseBtn">[REAUTH] FIREBASE</button>
+                            <button class="btn btn-secondary" id="refreshAuthBtn">[REFRESH] STATUS</button>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 20px; padding: 15px; border: 1px solid #00ff00; background: rgba(0, 255, 0, 0.02);">
+                        <h3 style="margin-bottom: 10px; font-size: 14px; color: #00ff00; text-transform: uppercase;">MANAGE PROJECTS</h3>
+                        <p style="color: #00aa00; font-size: 12px; margin-bottom: 15px;">
+                            > Project configuration is managed on the [PROJECTS] page.
+                        </p>
+                        <button class="btn btn-primary" id="goToProjectsBtn">
+                            [GO TO] PROJECTS PAGE
+                        </button>
+                    </div>
+                    
+                    <div style="margin-top: 20px; padding: 15px; border: 1px solid #00ff00; background: rgba(0, 255, 0, 0.02);">
+                        <h3 style="margin-bottom: 10px; font-size: 14px; color: #00ff00; text-transform: uppercase;">CONFIGURATION EXPORT/IMPORT</h3>
+                        <p style="color: #00aa00; font-size: 12px; margin-bottom: 15px;">
+                            > Export or import your application configuration including projects and settings.
+                        </p>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            <button class="btn btn-secondary" id="exportConfigBtn">[EXPORT] CONFIG</button>
+                            <button class="btn btn-secondary" id="importConfigBtn">[IMPORT] CONFIG</button>
+                        </div>
+                        <div id="settingsStatus" class="status hidden" style="margin-top: 15px;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Navigation
+        document.querySelectorAll('.sidebar-item').forEach(item => {
+            item.addEventListener('click', () => {
+                document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+                document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+                
+                item.classList.add('active');
+                const page = item.dataset.page + 'Page';
+                document.getElementById(page).classList.remove('hidden');
+                
+                if (page === 'backupsPage') {
+                    loadBackups();
+                } else if (page === 'schedulesPage') {
+                    loadSchedules();
+                } else if (page === 'projectsPage') {
+                    loadProjects();
+                } else if (page === 'settingsPage') {
+                    loadAuthStatus();
+                }
+            });
+        });
+        
+        // Project Management
+        let currentProject = null;
+        let editingProjectId = null;
+        
+        // Load and display projects in selector
+        async function loadProjectsSelector() {
+            const selector = document.getElementById('projectSelector');
+            try {
+                const projects = await window.electronAPI.getProjects();
+                const current = await window.electronAPI.getCurrentProject();
+                
+                selector.innerHTML = '';
+                if (projects.length === 0) {
+                    selector.innerHTML = '<option value="">No Projects</option>';
+                    return;
+                }
+                
+                projects.forEach(project => {
+                    const option = document.createElement('option');
+                    option.value = project._id;
+                    option.textContent = `${project.name} (${project.projectId})`;
+                    if (current && current._id === project._id) {
+                        option.selected = true;
+                        currentProject = project;
+                    }
+                    selector.appendChild(option);
+                });
+            } catch (error) {
+                selector.innerHTML = '<option value="">Error Loading</option>';
+            }
+        }
+        
+        // Update current project when selector changes
+        document.getElementById('projectSelector').addEventListener('change', async (e) => {
+            const projectId = e.target.value;
+            if (projectId) {
+                await window.electronAPI.setCurrentProject(projectId);
+                currentProject = await window.electronAPI.getCurrentProject();
+                updateBackupFormProject();
+            }
+        });
+        
+        // Update backup form with current project
+        function updateBackupFormProject() {
+            if (currentProject) {
+                const backupProjectIdInput = document.getElementById('backupProjectId');
+                if (backupProjectIdInput) {
+                    backupProjectIdInput.value = currentProject.projectId;
+                }
+            }
+        }
+        
+        // Load projects on page load
+        loadProjectsSelector();
+        
+        // Project Management UI - Multi-select version
+        let availableFirebaseProjects = [];
+        let existingProjects = [];
+        
+        // Load existing projects to filter duplicates
+        async function loadExistingProjects() {
+            try {
+                existingProjects = await window.electronAPI.getProjects();
+            } catch (error) {
+                console.error('Error loading existing projects:', error);
+                existingProjects = [];
+            }
+        }
+        
+        // Fetch available projects for dropdown
+        async function fetchAvailableProjectsForDropdown() {
+            const fetchBtn = document.getElementById('fetchAvailableProjectsBtn');
+            const projectsList = document.getElementById('availableProjectsList');
+            
+            if (!fetchBtn || !projectsList) {
+                console.error('Fetch button or projects list not found');
+                return;
+            }
+            
+            fetchBtn.disabled = true;
+            fetchBtn.innerHTML = '[FETCHING...]<span class="loading"></span>';
+            projectsList.innerHTML = '<p style="color: #006600; font-size: 11px;">> FETCHING PROJECTS...</p>';
+            
+            try {
+                // Load existing projects first
+                await loadExistingProjects();
+                
+                const result = await window.electronAPI.fetchFirebaseProjects();
+                
+                if (result.success && result.projects && result.projects.length > 0) {
+                    availableFirebaseProjects = result.projects;
+                    displayProjectsList(result.projects);
+                } else {
+                    projectsList.innerHTML = '<p style="color: #ff0000; font-size: 11px;">❌ > NO PROJECTS FOUND - ENTER MANUALLY</p>';
+                    if (result.error) {
+                        alert('⚠️ Could not fetch projects: ' + result.error);
+                    }
+                }
+            } catch (error) {
+                projectsList.innerHTML = '<p style="color: #ff0000; font-size: 11px;">❌ > ERROR FETCHING PROJECTS - ENTER MANUALLY</p>';
+                alert('❌ Error fetching projects: ' + error.message);
+            }
+            
+            fetchBtn.disabled = false;
+            fetchBtn.innerHTML = '[FETCH]';
+        }
+        
+        // Load available projects when modal opens
+        const createProjectBtn = document.getElementById('createProjectBtn');
+        if (createProjectBtn) {
+            createProjectBtn.addEventListener('click', () => {
+                editingProjectId = null;
+                document.getElementById('projectModalTitle').textContent = '[CREATE] PROJECT';
+                document.getElementById('projectForm').reset();
+                document.getElementById('projectModal').classList.remove('hidden');
+                // Reset checkboxes
+                document.getElementById('selectAllProjectsCheckbox').checked = false;
+                document.getElementById('availableProjectsList').innerHTML = '<p style="color: #006600; font-size: 11px;">> Click [FETCH] to load projects</p>';
+                // Auto-fetch projects when modal opens
+                fetchAvailableProjectsForDropdown();
+            });
+        } else {
+            console.error('createProjectBtn not found');
+        }
+        
+        // Fetch button
+        const fetchAvailableProjectsBtn = document.getElementById('fetchAvailableProjectsBtn');
+        if (fetchAvailableProjectsBtn) {
+            fetchAvailableProjectsBtn.addEventListener('click', () => {
+                fetchAvailableProjectsForDropdown();
+            });
+        }
+        
+        const cancelProjectBtn = document.getElementById('cancelProjectBtn');
+        if (cancelProjectBtn) {
+            cancelProjectBtn.addEventListener('click', () => {
+                document.getElementById('projectModal').classList.add('hidden');
+                editingProjectId = null;
+                // Reset checkboxes
+                document.getElementById('selectAllProjectsCheckbox').checked = false;
+                document.getElementById('availableProjectsList').innerHTML = '<p style="color: #006600; font-size: 11px;">> Click [FETCH] to load projects</p>';
+            });
+        }
+        
+        function displayProjectsList(projects) {
+            const projectsList = document.getElementById('availableProjectsList');
+            const selectAllCheckbox = document.getElementById('selectAllProjectsCheckbox');
+            
+            // Filter out projects that already exist
+            const existingProjectIds = existingProjects.map(p => p.projectId.toLowerCase());
+            const unaddedProjects = projects.filter(p => !existingProjectIds.includes(p.projectId.toLowerCase()));
+            
+            if (unaddedProjects.length === 0) {
+                projectsList.innerHTML = '<p style="color: #00aa00; font-size: 11px;">✅ > ALL PROJECTS ALREADY ADDED</p>';
+                selectAllCheckbox.disabled = true;
+                return;
+            }
+            
+            selectAllCheckbox.disabled = false;
+            
+            projectsList.innerHTML = unaddedProjects.map((project, index) => {
+                const projectIndex = projects.indexOf(project);
+                return `
+                    <div style="margin-bottom: 6px; padding: 6px; border: 1px solid #00ff00; background: rgba(0, 255, 0, 0.05);">
+                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                            <input type="checkbox" class="project-checkbox" data-index="${projectIndex}" value="${project.projectId}">
+                            <div style="flex: 1;">
+                                <div style="font-weight: bold; color: #00ff00; font-size: 12px;">${project.name || project.projectId}</div>
+                                <div style="color: #00aa00; font-size: 11px;">> ID: ${project.projectId}</div>
+                            </div>
+                        </label>
+                    </div>
+                `;
+            }).join('');
+            
+            // Update select all checkbox state
+            updateSelectAllCheckbox();
+        }
+        
+        function updateSelectAllCheckbox() {
+            const checkboxes = document.querySelectorAll('.project-checkbox');
+            const selectAllCheckbox = document.getElementById('selectAllProjectsCheckbox');
+            
+            if (checkboxes.length === 0) {
+                selectAllCheckbox.checked = false;
+                return;
+            }
+            
+            const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+            selectAllCheckbox.checked = allChecked;
+        }
+        
+        // Handle select all checkbox
+        document.getElementById('selectAllProjectsCheckbox').addEventListener('change', (e) => {
+            const checkboxes = document.querySelectorAll('.project-checkbox');
+            checkboxes.forEach(cb => {
+                cb.checked = e.target.checked;
+            });
+        });
+        
+        // Update select all when individual checkboxes change
+        document.addEventListener('change', (e) => {
+            if (e.target.classList.contains('project-checkbox')) {
+                updateSelectAllCheckbox();
+            }
+        });
+        
+        // Handle project selection from checkbox - populate form with first selected project
+        document.addEventListener('change', (e) => {
+            if (e.target.classList.contains('project-checkbox') && e.target.checked) {
+                const index = parseInt(e.target.dataset.index);
+                const project = availableFirebaseProjects[index];
+                
+                // Populate form with this project (if form is empty)
+                const projectNameInput = document.getElementById('projectName');
+                const projectIdInput = document.getElementById('projectProjectId');
+                const storageBucketInput = document.getElementById('projectStorageBucket');
+                
+                if (!projectNameInput.value || !projectIdInput.value) {
+                    projectNameInput.value = project.name || project.projectId;
+                    projectIdInput.value = project.projectId;
+                    storageBucketInput.value = project.storageBucket || `${project.projectId}.appspot.com`;
+                }
+            }
+        });
+        
+        document.getElementById('projectSelectDirBtn').addEventListener('click', async () => {
+            const dir = await window.electronAPI.selectBackupDirectory();
+            if (dir) {
+                document.getElementById('projectBackupDirectory').value = dir;
+            }
+        });
+        
+        document.getElementById('projectForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const backupDirectory = document.getElementById('projectBackupDirectory').value.trim();
+            const selectedProjects = [];
+            
+            // Check if any projects are selected from the checkbox list
+            const checkedBoxes = document.querySelectorAll('.project-checkbox:checked');
+            if (checkedBoxes.length > 0) {
+                // Bulk import selected projects
+                for (const checkbox of checkedBoxes) {
+                    const index = parseInt(checkbox.dataset.index);
+                    const project = availableFirebaseProjects[index];
+                    if (project) {
+                        selectedProjects.push({
+                            name: project.name || project.projectId,
+                            projectId: project.projectId,
+                            storageBucket: project.storageBucket,
+                            backupDirectory: backupDirectory || await window.electronAPI.getBackupDirectory()
+                        });
+                    }
+                }
+            } else {
+                // Single project from form (manual entry or edit)
+                const projectName = document.getElementById('projectName').value.trim();
+                const projectId = document.getElementById('projectProjectId').value.trim();
+                const storageBucket = document.getElementById('projectStorageBucket').value.trim();
+                
+                if (editingProjectId) {
+                    // Editing existing project
+                    if (!projectName || !projectId) {
+                        alert('ERROR: Please fill in Project Name and Project ID');
+                        return;
+                    }
+                    
+                    try {
+                        await window.electronAPI.updateProject(editingProjectId, {
+                            name: projectName,
+                            projectId,
+                            storageBucket: storageBucket || `${projectId}.appspot.com`,
+                            backupDirectory: backupDirectory || await window.electronAPI.getBackupDirectory()
+                        });
+                        
+                        document.getElementById('projectModal').classList.add('hidden');
+                        loadProjects();
+                        loadProjectsSelector();
+                        return;
+                    } catch (error) {
+                        alert('Error updating project: ' + error.message);
+                        return;
+                    }
+                }
+                
+                // Manual entry - validate required fields
+                if (!projectName || !projectId) {
+                    alert('ERROR: Please either:\n1. Select one or more projects from the list above, OR\n2. Fill in Project Name and Project ID manually');
+                    return;
+                }
+                
+                selectedProjects.push({
+                    name: projectName,
+                    projectId,
+                    storageBucket: storageBucket || `${projectId}.appspot.com`,
+                    backupDirectory: backupDirectory || await window.electronAPI.getBackupDirectory()
+                });
+            }
+            
+            if (selectedProjects.length === 0) {
+                alert('ERROR: Please select at least one project from the list above, or fill in the form fields below');
+                return;
+            }
+            
+            const submitBtn = document.querySelector('#projectForm button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '[CREATING...]<span class="loading"></span>';
+            
+            try {
+                // Import all selected projects
+                let firstProjectId = null;
+                let createdCount = 0;
+                let skippedCount = 0;
+                
+                // Reload existing projects to check for duplicates
+                await loadExistingProjects();
+                
+                for (const project of selectedProjects) {
+                    // Check if project already exists
+                    const existing = existingProjects.find(p => p.projectId.toLowerCase() === project.projectId.toLowerCase());
+                    if (existing) {
+                        skippedCount++;
+                        continue;
+                    }
+                    
+                    const result = await window.electronAPI.createProject(project);
+                    if (!firstProjectId) {
+                        firstProjectId = result.project._id;
+                    }
+                    createdCount++;
+                }
+                
+                // Set first project as current if it's the first one overall
+                if (firstProjectId) {
+                    const allProjects = await window.electronAPI.getProjects();
+                    if (allProjects.length === selectedProjects.length) {
+                        await window.electronAPI.setCurrentProject(firstProjectId);
+                    }
+                }
+                
+                // Show success message
+                if (createdCount > 0) {
+                    let message = `✅ > CREATED ${createdCount} PROJECT(S)`;
+                    if (skippedCount > 0) {
+                        message += ` (SKIPPED ${skippedCount} ALREADY EXISTS)`;
+                    }
+                    alert(message);
+                    document.getElementById('projectModal').classList.add('hidden');
+                    loadProjects();
+                    loadProjectsSelector();
+                } else if (skippedCount > 0) {
+                    alert('⚠️ > ALL SELECTED PROJECTS ALREADY EXIST');
+                }
+            } catch (error) {
+                alert('ERROR: ' + error.message);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '[SAVE] PROJECT';
+            }
+        });
+        
+        async function loadProjects() {
+            const projectsList = document.getElementById('projectsList');
+            projectsList.innerHTML = '<p style="color: #006600;">> Loading projects...</p>';
+            
+            try {
+                const projects = await window.electronAPI.getProjects();
+                const current = await window.electronAPI.getCurrentProject();
+                
+                if (projects.length === 0) {
+                    projectsList.innerHTML = '<p style="color: #006600;">> No projects found. Use [CREATE] PROJECT to add one.</p>';
+                    return;
+                }
+                
+                projectsList.innerHTML = projects.map(project => `
+                    <div class="schedule-item">
+                        <div class="schedule-info">
+                            <h3>
+                                ${project.name}
+                                ${current && current._id === project._id ? '<span class="schedule-badge enabled">CURRENT</span>' : ''}
+                            </h3>
+                            <p>> PROJECT ID: ${project.projectId}</p>
+                            <p>> STORAGE BUCKET: ${project.storageBucket || 'N/A'}</p>
+                            <p>> BACKUP DIR: ${project.backupDirectory || 'Default'}</p>
+                        </div>
+                        <div class="schedule-actions">
+                            <button class="btn btn-secondary" onclick="editProject('${project._id}')">[EDIT]</button>
+                            <button class="btn btn-secondary" onclick="setAsCurrentProject('${project._id}')">[SET CURRENT]</button>
+                            <button class="btn btn-danger" onclick="deleteProject('${project._id}')">[DELETE]</button>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (error) {
+                projectsList.innerHTML = '<p style="color: #ff0000;">> ERROR: ' + error.message + '</p>';
+            }
+        }
+        
+        async function editProject(projectId) {
+            const projects = await window.electronAPI.getProjects();
+            const project = projects.find(p => p._id === projectId);
+            
+            if (project) {
+                editingProjectId = projectId;
+                document.getElementById('projectModalTitle').textContent = '[EDIT] PROJECT';
+                document.getElementById('projectName').value = project.name;
+                document.getElementById('projectProjectId').value = project.projectId;
+                document.getElementById('projectStorageBucket').value = project.storageBucket || '';
+                document.getElementById('projectBackupDirectory').value = project.backupDirectory || '';
+                // Reset checkboxes when editing
+                document.getElementById('selectAllProjectsCheckbox').checked = false;
+                document.getElementById('availableProjectsList').innerHTML = '<p style="color: #006600; font-size: 11px;">> Click [FETCH] to load projects</p>';
+                availableFirebaseProjects = [];
+                document.getElementById('projectModal').classList.remove('hidden');
+            }
+        }
+        
+        async function setAsCurrentProject(projectId) {
+            await window.electronAPI.setCurrentProject(projectId);
+            currentProject = await window.electronAPI.getCurrentProject();
+            loadProjectsSelector();
+            loadProjects();
+            updateBackupFormProject();
+        }
+        
+        async function deleteProject(projectId) {
+            if (confirm('Are you sure you want to delete this project?')) {
+                try {
+                    await window.electronAPI.deleteProject(projectId);
+                    loadProjects();
+                    loadProjectsSelector();
+                    currentProject = await window.electronAPI.getCurrentProject();
+                    updateBackupFormProject();
+                } catch (error) {
+                    alert('Error deleting project: ' + error.message);
+                }
+            }
+        }
+        
+        // Make functions global
+        window.editProject = editProject;
+        window.setAsCurrentProject = setAsCurrentProject;
+        window.deleteProject = deleteProject;
+        
+        // Load config (legacy support)
+        window.electronAPI.getConfig().then(config => {
+            if (config && config.projectId) {
+                // Migrate old config to project if needed
+                const backupProjectIdInput = document.getElementById('backupProjectId');
+                if (backupProjectIdInput && !backupProjectIdInput.value) {
+                    backupProjectIdInput.value = config.projectId;
+                }
+            }
+        });
+        
+        // Load current project
+        window.electronAPI.getCurrentProject().then(project => {
+            if (project) {
+                currentProject = project;
+                updateBackupFormProject();
+            }
+        });
+        
+        // Update backup form when project changes
+        updateBackupFormProject();
+        
+        
+        // Progress tracking
+        const backupSteps = ['firestore', 'storage', 'auth', 'metadata', 'infrastructure'];
+        let currentBackupStep = 0;
+        
+        // Listen for backup progress
+        window.electronAPI.on('backup-progress', (event, data) => {
+            const progressDiv = document.getElementById('backupProgress');
+            progressDiv.classList.remove('hidden');
+            
+            const stepIndex = backupSteps.indexOf(data.stage);
+            if (stepIndex >= 0) {
+                currentBackupStep = stepIndex;
+                updateBackupProgress(data.stage, data.message);
+            }
+        });
+        
+        window.electronAPI.on('backup-complete', (event, data) => {
+            updateBackupProgress('complete', 'Backup completed!');
+            setTimeout(() => {
+                document.getElementById('backupProgress').classList.add('hidden');
+                document.getElementById('backupStatus').className = 'status success';
+                document.getElementById('backupStatus').textContent = `✅ Backup completed successfully! ID: ${data.backupId}`;
+                loadBackups();
+            }, 1000);
+        });
+        
+        window.electronAPI.on('backup-error', (event, data) => {
+            document.getElementById('backupProgress').classList.add('hidden');
+            document.getElementById('backupStatus').className = 'status error';
+            document.getElementById('backupStatus').textContent = '❌ Backup failed: ' + data.error;
+        });
+        
+        function updateBackupProgress(stage, message) {
+            const progressSteps = document.getElementById('backupProgressSteps');
+            const progressFill = document.getElementById('backupProgressFill');
+            
+            let html = '';
+            backupSteps.forEach((step, index) => {
+                let state = 'pending';
+                let icon = '○';
+                
+                if (index < currentBackupStep) {
+                    state = 'completed';
+                    icon = '✓';
+                } else if (index === currentBackupStep && stage === step) {
+                    state = 'active';
+                    icon = '◉';
+                }
+                
+                html += `
+                    <div class="progress-step ${state}">
+                        <span class="step-icon ${state}">${icon}</span>
+                        <span>${step.charAt(0).toUpperCase() + step.slice(1)}: ${index === currentBackupStep && stage === step ? message : ''}</span>
+                    </div>
+                `;
+            });
+            
+            progressSteps.innerHTML = html;
+            const progressPercent = ((currentBackupStep + 1) / backupSteps.length) * 100;
+            progressFill.style.width = progressPercent + '%';
+        }
+        
+        // Backup Form
+        document.getElementById('backupForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // Use current project or allow manual override
+            const manualProjectId = document.getElementById('backupProjectId').value.trim();
+            const checkboxes = document.querySelectorAll('#backupForm input[name="options"]:checked');
+            const options = Array.from(checkboxes).map(cb => cb.value);
+            const metadataOnly = document.querySelector('#backupForm input[name="metadataOnly"]').checked;
+            
+            // If no project selected and no manual input, show error
+            if (!currentProject && !manualProjectId) {
+                const statusDiv = document.getElementById('backupStatus');
+                statusDiv.classList.remove('hidden');
+                statusDiv.className = 'status error';
+                statusDiv.textContent = '❌ No project selected. Please select a project from the dropdown or enter a Project ID.';
+                return;
+            }
+            
+            const backupBtn = document.getElementById('backupBtn');
+            backupBtn.disabled = true;
+            backupBtn.innerHTML = 'Backing up...<span class="loading"></span>';
+            
+            currentBackupStep = -1;
+            const statusDiv = document.getElementById('backupStatus');
+            statusDiv.classList.remove('hidden');
+            statusDiv.className = 'status info';
+            statusDiv.textContent = 'Starting backup...';
+            
+            try {
+                const backupDir = currentProject?.backupDirectory || await window.electronAPI.getBackupDirectory();
+                const result = await window.electronAPI.runBackup({
+                    projectId: manualProjectId || currentProject?.projectId, // Use manual override if provided
+                    directory: backupDir,
+                    metadataOnly,
+                    options
+                });
+                
+                if (!result.success) {
+                    document.getElementById('backupProgress').classList.add('hidden');
+                    statusDiv.className = 'status error';
+                    statusDiv.textContent = '❌ Backup failed: ' + result.error;
+                    backupBtn.disabled = false;
+                    backupBtn.innerHTML = '[START] BACKUP';
+                }
+            } catch (error) {
+                document.getElementById('backupProgress').classList.add('hidden');
+                statusDiv.className = 'status error';
+                statusDiv.textContent = '❌ Error: ' + error.message;
+                backupBtn.disabled = false;
+                backupBtn.innerHTML = '[START] BACKUP';
+            }
+        });
+        
+        // Restore progress tracking
+        const restoreSteps = ['preparing', 'firestore', 'storage', 'auth'];
+        let currentRestoreStep = 0;
+        
+        // Listen for restore progress
+        window.electronAPI.on('restore-progress', (event, data) => {
+            const progressDiv = document.getElementById('restoreProgress');
+            progressDiv.classList.remove('hidden');
+            
+            const stepIndex = restoreSteps.indexOf(data.stage);
+            if (stepIndex >= 0) {
+                currentRestoreStep = stepIndex;
+                updateRestoreProgress(data.stage, data.message);
+            }
+        });
+        
+        window.electronAPI.on('restore-complete', (event, data) => {
+            updateRestoreProgress('complete', 'Restore completed!');
+            setTimeout(() => {
+                document.getElementById('restoreProgress').classList.add('hidden');
+                document.getElementById('restoreStatus').className = 'status success';
+                document.getElementById('restoreStatus').textContent = '✅ Restore completed successfully!';
+            }, 1000);
+        });
+        
+        window.electronAPI.on('restore-error', (event, data) => {
+            document.getElementById('restoreProgress').classList.add('hidden');
+            document.getElementById('restoreStatus').className = 'status error';
+            document.getElementById('restoreStatus').textContent = '❌ Restore failed: ' + data.error;
+        });
+        
+        function updateRestoreProgress(stage, message) {
+            const progressSteps = document.getElementById('restoreProgressSteps');
+            const progressFill = document.getElementById('restoreProgressFill');
+            
+            let html = '';
+            restoreSteps.forEach((step, index) => {
+                let state = 'pending';
+                let icon = '○';
+                
+                if (index < currentRestoreStep) {
+                    state = 'completed';
+                    icon = '✓';
+                } else if (index === currentRestoreStep && stage === step) {
+                    state = 'active';
+                    icon = '◉';
+                }
+                
+                html += `
+                    <div class="progress-step ${state}">
+                        <span class="step-icon ${state}">${icon}</span>
+                        <span>${step.charAt(0).toUpperCase() + step.slice(1)}: ${index === currentRestoreStep && stage === step ? message : ''}</span>
+                    </div>
+                `;
+            });
+            
+            progressSteps.innerHTML = html;
+            const progressPercent = ((currentRestoreStep + 1) / restoreSteps.length) * 100;
+            progressFill.style.width = progressPercent + '%';
+        }
+        
+        // Restore Form
+        document.getElementById('restoreForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const backupPath = document.getElementById('restoreBackupPath').value.trim();
+            const dryRun = document.getElementById('dryRunRestore').checked;
+            
+            const restoreBtn = document.getElementById('restoreBtn');
+            restoreBtn.disabled = true;
+            restoreBtn.innerHTML = 'Restoring...<span class="loading"></span>';
+            
+            currentRestoreStep = -1;
+            const statusDiv = document.getElementById('restoreStatus');
+            statusDiv.classList.remove('hidden');
+            statusDiv.className = 'status info';
+            statusDiv.textContent = dryRun ? 'Previewing restore...' : 'Starting restore...';
+            
+            try {
+                const result = await window.electronAPI.runRestore({
+                    backupPath,
+                    dryRun
+                });
+                
+                if (!result.success) {
+                    document.getElementById('restoreProgress').classList.add('hidden');
+                    statusDiv.className = 'status error';
+                    statusDiv.textContent = '❌ Restore failed: ' + result.error;
+                    restoreBtn.disabled = false;
+                    restoreBtn.innerHTML = 'Start Restore';
+                }
+            } catch (error) {
+                document.getElementById('restoreProgress').classList.add('hidden');
+                statusDiv.className = 'status error';
+                statusDiv.textContent = '❌ Error: ' + error.message;
+                restoreBtn.disabled = false;
+                restoreBtn.innerHTML = 'Start Restore';
+            }
+        });
+        
+        // Load Backups
+        async function loadBackups() {
+            const backupsList = document.getElementById('backupsList');
+            backupsList.innerHTML = '<p style="color: #006600;">> Loading backup history...</p>';
+            
+            try {
+                const backups = await window.electronAPI.getBackups();
+                
+                if (backups.length === 0) {
+                    backupsList.innerHTML = '<p style="color: #006600;">> No backups found in history.</p>';
+                    return;
+                }
+                
+                backupsList.innerHTML = backups.map(backup => `
+                    <div class="backup-item">
+                        <div class="backup-info">
+                            <h3>${backup.backupId}</h3>
+                            <p>> PROJECT: ${backup.projectId || backup.projectName || 'N/A'}</p>
+                            <p>> CREATED: ${new Date(backup.timestamp || backup.createdAt).toLocaleString()}</p>
+                        </div>
+                        <div class="schedule-actions">
+                            <button class="btn btn-secondary" onclick="restoreFromBackup('${backup.path || backup.backupId}')">
+                                [RESTORE]
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (error) {
+                backupsList.innerHTML = '<p style="color: #ff0000;">> ERROR: ' + error.message + '</p>';
+            }
+        }
+        
+        function restoreFromBackup(path) {
+            document.getElementById('restoreBackupPath').value = path;
+            document.querySelector('.sidebar-item[data-page="restore"]').click();
+        }
+        
+        // Settings
+        // Load auth status when settings page opens
+        async function loadAuthStatus() {
+            const container = document.getElementById('authStatusContainer');
+            container.innerHTML = '<p style="color: #006600;">> Loading authentication status...</p>';
+            
+            try {
+                const result = await window.electronAPI.getCurrentUser();
+                
+                if (result.success && result.userInfo) {
+                    const info = result.userInfo;
+                    let html = '<div style="font-size: 12px; line-height: 1.8;">';
+                    
+                    // Google Cloud Status
+                    html += '<div style="margin-bottom: 10px;">';
+                    html += '<strong style="color: #00ff00;">GOOGLE CLOUD:</strong><br>';
+                    if (info.google) {
+                        html += `<span style="color: #00aa00;">> USER: ${info.google}</span><br>`;
+                        if (info.googleStatus === 'authenticated') {
+                            html += '<span style="color: #00ff00;">> STATUS: ✅ AUTHENTICATED</span>';
+                        } else if (info.googleStatus === 'expired') {
+                            html += '<span style="color: #ff0000;">> STATUS: ❌ EXPIRED - REAUTH REQUIRED</span>';
+                        } else {
+                            html += `<span style="color: #ffaa00;">> STATUS: ⚠️ ${info.googleStatus.toUpperCase()}</span>`;
+                        }
+                    } else {
+                        html += '<span style="color: #ff0000;">> STATUS: ❌ NOT AUTHENTICATED</span>';
+                    }
+                    html += '</div>';
+                    
+                    // Firebase Status
+                    html += '<div>';
+                    html += '<strong style="color: #00ff00;">FIREBASE:</strong><br>';
+                    if (info.firebase) {
+                        html += `<span style="color: #00aa00;">> USER: ${info.firebase}</span><br>`;
+                        if (info.firebaseStatus === 'authenticated') {
+                            html += '<span style="color: #00ff00;">> STATUS: ✅ AUTHENTICATED</span>';
+                        } else {
+                            html += `<span style="color: #ff0000;">> STATUS: ❌ ${info.firebaseStatus.toUpperCase()}</span>`;
+                        }
+                    } else {
+                        html += '<span style="color: #ff0000;">> STATUS: ❌ NOT AUTHENTICATED</span>';
+                    }
+                    html += '</div>';
+                    
+                    html += '</div>';
+                    container.innerHTML = html;
+                } else {
+                    container.innerHTML = '<p style="color: #ff0000;">> ERROR: Failed to load authentication status</p>';
+                }
+            } catch (error) {
+                container.innerHTML = '<p style="color: #ff0000;">> ERROR: ' + error.message + '</p>';
+            }
+        }
+        
+        // Refresh auth status button
+        document.getElementById('refreshAuthBtn').addEventListener('click', () => {
+            loadAuthStatus();
+        });
+        
+        // Re-authenticate Google
+        document.getElementById('reauthGoogleBtn').addEventListener('click', async () => {
+            const btn = document.getElementById('reauthGoogleBtn');
+            btn.disabled = true;
+            btn.innerHTML = '[REAUTH] PROCESSING...<span class="loading"></span>';
+            
+            try {
+                const result = await window.electronAPI.reauthGoogle();
+                if (result.success) {
+                    setTimeout(() => {
+                        loadAuthStatus();
+                        btn.disabled = false;
+                        btn.innerHTML = '[REAUTH] GOOGLE';
+                    }, 2000);
+                } else {
+                    alert('ERROR: Failed to re-authenticate: ' + (result.error || 'Unknown error'));
+                    btn.disabled = false;
+                    btn.innerHTML = '[REAUTH] GOOGLE';
+                }
+            } catch (error) {
+                alert('ERROR: ' + error.message);
+                btn.disabled = false;
+                btn.innerHTML = '[REAUTH] GOOGLE';
+            }
+        });
+        
+        // Re-authenticate Firebase
+        document.getElementById('reauthFirebaseBtn').addEventListener('click', async () => {
+            const btn = document.getElementById('reauthFirebaseBtn');
+            btn.disabled = true;
+            btn.innerHTML = '[REAUTH] PROCESSING...<span class="loading"></span>';
+            
+            try {
+                const result = await window.electronAPI.reauthFirebase();
+                if (result.success) {
+                    setTimeout(() => {
+                        loadAuthStatus();
+                        btn.disabled = false;
+                        btn.innerHTML = '[REAUTH] FIREBASE';
+                    }, 2000);
+                } else {
+                    alert('ERROR: Failed to re-authenticate: ' + (result.error || 'Unknown error'));
+                    btn.disabled = false;
+                    btn.innerHTML = '[REAUTH] FIREBASE';
+                }
+            } catch (error) {
+                alert('ERROR: ' + error.message);
+                btn.disabled = false;
+                btn.innerHTML = '[REAUTH] FIREBASE';
+            }
+        });
+        
+        // Go to Projects page button
+        document.getElementById('goToProjectsBtn').addEventListener('click', () => {
+            document.querySelector('.sidebar-item[data-page="projects"]').click();
+        });
+        
+        document.getElementById('exportConfigBtn').addEventListener('click', async () => {
+            const result = await window.electronAPI.exportConfig();
+            const statusDiv = document.getElementById('settingsStatus');
+            statusDiv.classList.remove('hidden');
+            
+            if (result.success) {
+                statusDiv.className = 'status success';
+                statusDiv.textContent = `✅ > CONFIG EXPORTED TO: ${result.filePath.toUpperCase()}`;
+            } else if (!result.canceled) {
+                statusDiv.className = 'status error';
+                statusDiv.textContent = '❌ > FAILED TO EXPORT CONFIG: ' + (result.error || 'UNKNOWN ERROR').toUpperCase();
+            }
+        });
+        
+        document.getElementById('importConfigBtn').addEventListener('click', async () => {
+            const result = await window.electronAPI.importConfig();
+            const statusDiv = document.getElementById('settingsStatus');
+            statusDiv.classList.remove('hidden');
+            
+            if (result.success) {
+                statusDiv.className = 'status success';
+                statusDiv.textContent = '✅ > CONFIG IMPORTED SUCCESS! RELOADING PROJECTS...';
+                
+                // Reload projects if imported
+                setTimeout(() => {
+                    loadProjectsSelector();
+                    loadProjects();
+                }, 1000);
+            } else if (!result.canceled) {
+                statusDiv.className = 'status error';
+                statusDiv.textContent = '❌ > FAILED TO IMPORT CONFIG: ' + (result.error || 'UNKNOWN ERROR').toUpperCase();
+            }
+        });
+        
+        // Scheduled Backups
+        let editingScheduleId = null;
+        
+        // Function to populate schedule project selector
+        async function populateScheduleProjectSelector() {
+            const projectSelect = document.getElementById('scheduleProject');
+            try {
+                const projects = await window.electronAPI.getProjects();
+                
+                // Clear existing options except the first one
+                projectSelect.innerHTML = '<option value="">[SELECT PROJECT]</option>';
+                
+                if (projects.length === 0) {
+                    projectSelect.innerHTML = '<option value="">NO PROJECTS AVAILABLE - CREATE ONE FIRST</option>';
+                    projectSelect.disabled = true;
+                    return;
+                }
+                
+                projectSelect.disabled = false;
+                projects.forEach(project => {
+                    const option = document.createElement('option');
+                    option.value = project._id;
+                    option.textContent = `${project.name || project.projectId} (${project.projectId})`;
+                    projectSelect.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error loading projects for schedule:', error);
+                projectSelect.innerHTML = '<option value="">ERROR LOADING PROJECTS</option>';
+            }
+        }
+        
+        document.getElementById('createScheduleBtn').addEventListener('click', () => {
+            editingScheduleId = null;
+            document.getElementById('scheduleModalTitle').textContent = '[CREATE] SCHEDULE';
+            document.getElementById('scheduleForm').reset();
+            document.getElementById('scheduleEnabled').checked = true;
+            document.querySelectorAll('input[name="scheduleOptions"]').forEach(cb => cb.checked = true);
+            // Populate project selector
+            populateScheduleProjectSelector();
+            document.getElementById('scheduleModal').classList.remove('hidden');
+        });
+        
+        // Ensure cancel button exists before adding listener
+        const cancelScheduleBtn = document.getElementById('cancelScheduleBtn');
+        if (cancelScheduleBtn) {
+            cancelScheduleBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                document.getElementById('scheduleModal').classList.add('hidden');
+                editingScheduleId = null;
+                // Reset form
+                document.getElementById('scheduleForm').reset();
+            });
+        }
+        
+        document.getElementById('scheduleForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const projectId = document.getElementById('scheduleProject').value.trim();
+            if (!projectId) {
+                alert('ERROR: Please select a project for this schedule');
+                return;
+            }
+            
+            const schedule = {
+                name: document.getElementById('scheduleName').value.trim(),
+                projectId: projectId,
+                cronExpression: document.getElementById('scheduleCron').value.trim(),
+                options: Array.from(document.querySelectorAll('input[name="scheduleOptions"]:checked')).map(cb => cb.value),
+                metadataOnly: document.getElementById('scheduleMetadataOnly').checked,
+                enabled: document.getElementById('scheduleEnabled').checked
+            };
+            
+            try {
+                if (editingScheduleId) {
+                    await window.electronAPI.updateSchedule(editingScheduleId, schedule);
+                } else {
+                    await window.electronAPI.createSchedule(schedule);
+                }
+                
+                document.getElementById('scheduleModal').classList.add('hidden');
+                loadSchedules();
+            } catch (error) {
+                alert('Error saving schedule: ' + error.message);
+            }
+        });
+        
+        // Load schedules with project info
+        async function loadSchedules() {
+            const schedulesList = document.getElementById('schedulesList');
+            schedulesList.innerHTML = '<p style="color: #006600;">> Loading schedules...</p>';
+            
+            try {
+                const schedules = await window.electronAPI.getSchedules();
+                const projects = await window.electronAPI.getProjects();
+                
+                // Create a map of project IDs to project names
+                const projectMap = {};
+                projects.forEach(p => {
+                    projectMap[p._id] = p.name || p.projectId;
+                });
+                
+                if (schedules.length === 0) {
+                    schedulesList.innerHTML = '<p style="color: #006600;">> No scheduled backups found. Use [CREATE] SCHEDULE to add one.</p>';
+                    return;
+                }
+                
+                schedulesList.innerHTML = schedules.map(schedule => {
+                    const projectName = schedule.projectId ? projectMap[schedule.projectId] || schedule.projectId : 'No Project';
+                    return `
+                        <div class="schedule-item">
+                            <div class="schedule-info">
+                                <h3>
+                                    ${schedule.name}
+                                    <span class="schedule-badge ${schedule.enabled ? 'enabled' : 'disabled'}">
+                                        ${schedule.enabled ? 'ENABLED' : 'DISABLED'}
+                                    </span>
+                                </h3>
+                                <p>> PROJECT: ${projectName}</p>
+                                <p>> CRON: ${schedule.cronExpression}</p>
+                                <p>> OPTIONS: ${schedule.options.join(', ').toUpperCase()}</p>
+                                ${schedule.lastRunAt ? `<p>> LAST RUN: ${new Date(schedule.lastRunAt).toLocaleString()}</p>` : '<p>> LAST RUN: NEVER</p>'}
+                            </div>
+                            <div class="schedule-actions">
+                                <button class="btn btn-secondary" onclick="editSchedule('${schedule._id}')">[EDIT]</button>
+                                <button class="btn btn-danger" onclick="deleteSchedule('${schedule._id}')">[DELETE]</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (error) {
+                schedulesList.innerHTML = '<p style="color: #ff0000;">> ERROR: ' + error.message + '</p>';
+            }
+        }
+        
+        async function editSchedule(scheduleId) {
+            const schedules = await window.electronAPI.getSchedules();
+            const schedule = schedules.find(s => s._id === scheduleId);
+            
+            if (schedule) {
+                editingScheduleId = scheduleId;
+                document.getElementById('scheduleModalTitle').textContent = '[EDIT] SCHEDULE';
+                document.getElementById('scheduleName').value = schedule.name;
+                document.getElementById('scheduleCron').value = schedule.cronExpression;
+                document.getElementById('scheduleMetadataOnly').checked = schedule.metadataOnly || false;
+                document.getElementById('scheduleEnabled').checked = schedule.enabled !== false;
+                
+                // Populate project selector and set selected project
+                await populateScheduleProjectSelector();
+                if (schedule.projectId) {
+                    document.getElementById('scheduleProject').value = schedule.projectId;
+                }
+                
+                document.querySelectorAll('input[name="scheduleOptions"]').forEach(cb => {
+                    cb.checked = schedule.options.includes(cb.value);
+                });
+                
+                document.getElementById('scheduleModal').classList.remove('hidden');
+            }
+        }
+        
+        async function deleteSchedule(scheduleId) {
+            if (confirm('Are you sure you want to delete this schedule?')) {
+                try {
+                    await window.electronAPI.deleteSchedule(scheduleId);
+                    loadSchedules();
+                } catch (error) {
+                    alert('Error deleting schedule: ' + error.message);
+                }
+            }
+        }
+        
+        // Listen for scheduled backup completion
+        window.electronAPI.on('scheduled-backup-complete', (event, data) => {
+            loadBackups();
+            loadSchedules();
+        });
+        
+        // Make functions global
+        window.editSchedule = editSchedule;
+        window.deleteSchedule = deleteSchedule;
+    </script>
+</body>
+</html>
+
