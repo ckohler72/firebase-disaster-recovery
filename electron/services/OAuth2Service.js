@@ -67,25 +67,63 @@ class OAuth2Service {
             this.exchangeCodeForTokens(code, codeVerifier, redirectUri, clientId)
               .then(tokens => {
                 this.closeAuthWindow();
-                this.server.close();
+                if (this.server) {
+                  this.server.close();
+                  this.server = null;
+                }
                 resolve({ success: true, tokens });
               })
               .catch(err => {
                 this.closeAuthWindow();
-                this.server.close();
+                if (this.server) {
+                  this.server.close();
+                  this.server = null;
+                }
                 reject(err);
               });
           } else {
             res.writeHead(400, { 'Content-Type': 'text/html' });
             res.end('<h1>Authentication failed</h1>');
             this.closeAuthWindow();
-            this.server.close();
+            if (this.server) {
+              this.server.close();
+              this.server = null;
+            }
             reject(new Error('Invalid state or missing code'));
           }
         }
       });
 
-      this.server.listen(port, () => {
+      // Try to bind to port, with error handling
+      this.server.on('error', (err) => {
+        if (err.code === 'EADDRINUSE') {
+          // Port is in use, try alternative port
+          const altPort = port === 9999 ? 9997 : port + 1;
+          console.log(`Port ${port} in use, trying ${altPort}...`);
+          // Close window and server before retrying
+          this.closeAuthWindow();
+          if (this.server) {
+            this.server.close();
+            this.server = null;
+          }
+          // Small delay before retry
+          setTimeout(() => {
+            this.authenticateGoogle({ ...options, port: altPort })
+              .then(resolve)
+              .catch(reject);
+          }, 100);
+          return;
+        }
+        // Other error - close and reject
+        this.closeAuthWindow();
+        if (this.server) {
+          this.server.close();
+          this.server = null;
+        }
+        reject(new Error(`Failed to start OAuth server: ${err.message}. Please use CLI authentication instead.`));
+      });
+
+      this.server.listen(port, 'localhost', () => {
         this.authWindow.loadURL(authUrl);
         this.authWindow.show();
       });
@@ -93,6 +131,7 @@ class OAuth2Service {
       this.authWindow.on('closed', () => {
         if (this.server) {
           this.server.close();
+          this.server = null;
         }
         reject(new Error('Authentication window closed'));
       });
@@ -202,25 +241,63 @@ class OAuth2Service {
             this.exchangeCodeForTokens(code, codeVerifier, redirectUri, clientId)
               .then(tokens => {
                 this.closeAuthWindow();
-                this.server.close();
+                if (this.server) {
+                  this.server.close();
+                  this.server = null;
+                }
                 resolve({ success: true, tokens });
               })
               .catch(err => {
                 this.closeAuthWindow();
-                this.server.close();
+                if (this.server) {
+                  this.server.close();
+                  this.server = null;
+                }
                 reject(err);
               });
           } else {
             res.writeHead(400, { 'Content-Type': 'text/html' });
             res.end('<h1>Authentication failed</h1>');
             this.closeAuthWindow();
-            this.server.close();
+            if (this.server) {
+              this.server.close();
+              this.server = null;
+            }
             reject(new Error('Invalid state or missing code'));
           }
         }
       });
 
-      this.server.listen(port, () => {
+      // Try to bind to port, with error handling
+      this.server.on('error', (err) => {
+        if (err.code === 'EADDRINUSE') {
+          // Port is in use, try alternative port
+          const altPort = port === 9998 ? 9996 : port + 1;
+          console.log(`Port ${port} in use, trying ${altPort}...`);
+          // Close window and server before retrying
+          this.closeAuthWindow();
+          if (this.server) {
+            this.server.close();
+            this.server = null;
+          }
+          // Small delay before retry
+          setTimeout(() => {
+            this.authenticateFirebase({ ...options, port: altPort })
+              .then(resolve)
+              .catch(reject);
+          }, 100);
+          return;
+        }
+        // Other error - close and reject
+        this.closeAuthWindow();
+        if (this.server) {
+          this.server.close();
+          this.server = null;
+        }
+        reject(new Error(`Failed to start OAuth server: ${err.message}. Please use CLI authentication instead.`));
+      });
+
+      this.server.listen(port, 'localhost', () => {
         this.authWindow.loadURL(authUrl);
         this.authWindow.show();
       });
@@ -228,6 +305,7 @@ class OAuth2Service {
       this.authWindow.on('closed', () => {
         if (this.server) {
           this.server.close();
+          this.server = null;
         }
         reject(new Error('Authentication window closed'));
       });

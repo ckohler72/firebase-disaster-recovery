@@ -617,8 +617,13 @@ ipcMain.handle('run-restore', async (event, options) => {
 
 ipcMain.handle('authenticate-google', async () => {
   try {
-    // Try OAuth2 flow first
-    const result = await oauthService.authenticateGoogle();
+    // Try OAuth2 flow first (with timeout)
+    const oauthPromise = oauthService.authenticateGoogle();
+    const timeoutPromise = new Promise((_, reject) => {
+      setTimeout(() => reject(new Error('OAuth authentication timed out')), 300000); // 5 minute timeout
+    });
+    
+    const result = await Promise.race([oauthPromise, timeoutPromise]);
     
     // Store tokens securely
     if (result.success && result.tokens) {
@@ -651,14 +656,20 @@ ipcMain.handle('authenticate-google', async () => {
     return result;
   } catch (error) {
     // If OAuth2 fails, try using gcloud CLI as fallback
-    console.log('OAuth2 failed, trying gcloud CLI fallback...');
+    console.log('OAuth2 failed, trying gcloud CLI fallback...', error.message);
+    
+    // Check if we're in development or production
+    const isProduction = process.env.NODE_ENV === 'production' || !process.env.ELECTRON_IS_DEV;
     
     try {
       // Check if gcloud is installed
       try {
-        execSync('gcloud --version', { stdio: 'ignore' });
+        execSync('gcloud --version', { stdio: 'ignore', timeout: 5000 });
       } catch (e) {
-        throw new Error('gcloud CLI not found. Please install Google Cloud SDK or use OAuth2 authentication.');
+        const errorMsg = isProduction 
+          ? 'OAuth authentication is not available in production builds. Please use gcloud CLI: run "gcloud auth login" in Terminal.'
+          : 'gcloud CLI not found. Please install Google Cloud SDK or use OAuth2 authentication.';
+        throw new Error(errorMsg);
       }
       
       // Run gcloud auth login
@@ -706,7 +717,9 @@ ipcMain.handle('authenticate-google', async () => {
         success: false, 
         error: error.message,
         fallbackError: fallbackError.message,
-        suggestion: 'Please run ./auth.sh in the terminal to set up authentication, or configure OAuth2 credentials.'
+        suggestion: isProduction 
+          ? 'In production builds, use CLI authentication: Open Terminal and run "gcloud auth login" and "gcloud auth application-default login"'
+          : 'Please run ./auth.sh in the terminal to set up authentication, or configure OAuth2 credentials.'
       };
     }
   }
@@ -990,8 +1003,13 @@ ipcMain.handle('fetch-firebase-projects', async () => {
 
 ipcMain.handle('authenticate-firebase', async () => {
   try {
-    // Try OAuth2 flow first
-    const result = await oauthService.authenticateFirebase();
+    // Try OAuth2 flow first (with timeout)
+    const oauthPromise = oauthService.authenticateFirebase();
+    const timeoutPromise = new Promise((_, reject) => {
+      setTimeout(() => reject(new Error('OAuth authentication timed out')), 300000); // 5 minute timeout
+    });
+    
+    const result = await Promise.race([oauthPromise, timeoutPromise]);
     
     // Store tokens securely
     if (result.success && result.tokens) {
@@ -1024,14 +1042,20 @@ ipcMain.handle('authenticate-firebase', async () => {
     return result;
   } catch (error) {
     // If OAuth2 fails, try using firebase CLI as fallback
-    console.log('OAuth2 failed, trying firebase CLI fallback...');
+    console.log('OAuth2 failed, trying firebase CLI fallback...', error.message);
+    
+    // Check if we're in development or production
+    const isProduction = process.env.NODE_ENV === 'production' || !process.env.ELECTRON_IS_DEV;
     
     try {
       // Check if firebase CLI is installed
       try {
-        execSync('firebase --version', { stdio: 'ignore' });
+        execSync('firebase --version', { stdio: 'ignore', timeout: 5000 });
       } catch (e) {
-        throw new Error('Firebase CLI not found. Please install Firebase CLI or use OAuth2 authentication.');
+        const errorMsg = isProduction
+          ? 'OAuth authentication is not available in production builds. Please use Firebase CLI: run "firebase login" in Terminal.'
+          : 'Firebase CLI not found. Please install Firebase CLI or use OAuth2 authentication.';
+        throw new Error(errorMsg);
       }
       
       // Run firebase login
@@ -1066,7 +1090,9 @@ ipcMain.handle('authenticate-firebase', async () => {
         success: false, 
         error: error.message,
         fallbackError: fallbackError.message,
-        suggestion: 'Please run ./auth.sh in the terminal to set up authentication, or configure OAuth2 credentials.'
+        suggestion: isProduction
+          ? 'In production builds, use CLI authentication: Open Terminal and run "firebase login"'
+          : 'Please run ./auth.sh in the terminal to set up authentication, or configure OAuth2 credentials.'
       };
     }
   }
